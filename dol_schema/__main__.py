@@ -18,6 +18,7 @@ from dol_schema import (
     generate_ddl_usulan,
     to_dbml,
     to_json,
+    to_json_schema,
     to_kamus,
     to_nocodb_fields,
     to_schema_dict,
@@ -33,6 +34,7 @@ def _artifacts() -> dict[Path, str]:
         OUT / "schema_usulan.sql": generate_ddl_usulan(),
         OUT / "schema.json": to_json(to_schema_dict()),
         OUT / "nocodb_fields.json": to_json(to_nocodb_fields()),
+        OUT / "payload.schema.json": to_json(to_json_schema()),
         OUT / "schema.dbml": to_dbml(),
         OUT / "KAMUS_DATA.md": to_kamus(),
     }

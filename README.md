@@ -18,6 +18,7 @@ dibangkitkan darinya:
 | `generated/KAMUS_DATA.md` | **mulai dari sini**: kamus data berbahasa Indonesia untuk PM & ketiga tim |
 | `generated/schema.json` | n8n & compiler BAST: kolom, judul NocoDB, kunci upsert, kolom milik PM |
 | `generated/nocodb_fields.json` | pembuatan tabel NocoDB (judul, tipe, pilihan, keterangan) |
+| `generated/payload.schema.json` | **JSON Schema standar (draft 2020-12)** payload `{tabel: [baris]}`: n8n (ajv) & compiler bisa memvalidasi tanpa Python |
 | `generated/schema.sql` | PostgreSQL: tabel yang **berlaku**, constraint, view verifikasi |
 | `generated/schema_usulan.sql` | PostgreSQL: tabel **usulan** (ditunda), untuk workshop |
 | `generated/schema.dbml` | diagram (dbdiagram.io / ekstensi dbdiagram) |

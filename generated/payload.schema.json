@@ -1,0 +1,1067 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Sutriadik/dol-schema/generated/payload.schema.json",
+  "title": "Payload companion Delivery Ops Layer (companion-2026.10.7)",
+  "description": "Bentuk {nama_tabel: [baris, ...]} yang dikirim dol-parser atau n8n ke NocoDB. Dibangkitkan dari dol_schema/model.py; jangan diedit tangan.",
+  "x-schema-version": "companion-2026.10.7",
+  "type": "object",
+  "properties": {
+    "document": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/document"
+      }
+    },
+    "contract": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/contract"
+      }
+    },
+    "contract_party": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/contract_party"
+      }
+    },
+    "contract_item": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/contract_item"
+      }
+    },
+    "contract_requirement": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/contract_requirement"
+      }
+    },
+    "contract_payment_term": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/contract_payment_term"
+      }
+    },
+    "sph": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/sph"
+      }
+    },
+    "sph_item": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/sph_item"
+      }
+    },
+    "extracted_field": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/extracted_field"
+      }
+    },
+    "extraction_run": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/extraction_run"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "document": {
+      "type": "object",
+      "title": "Dokumen",
+      "properties": {
+        "content_hash": {
+          "type": "string",
+          "title": "Sidik Berkas",
+          "description": "sha256 isi berkas -- kunci anti-dobel; berkas yang sama diproses ulang memperbarui baris yang sama"
+        },
+        "doc_type": {
+          "enum": [
+            "kontrak",
+            "sph",
+            "bast"
+          ],
+          "title": "Jenis Dokumen"
+        },
+        "source_filename": {
+          "type": "string",
+          "title": "Nama Berkas"
+        },
+        "page_count": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "title": "Jumlah Halaman"
+        },
+        "markdown": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Isi Dokumen",
+          "description": "teks hasil pembacaan sistem, agar PM bisa membaca tanpa membuka PDF. Bagian yang rusak OCR bisa sudah dipoles mesin: PDF asli tetap acuan"
+        },
+        "validation_notes": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Catatan Validasi",
+          "description": "peringatan tingkat dokumen, mis. salinan ganda atau jumlah item tidak sama dengan total"
+        },
+        "parse_quality": {
+          "enum": [
+            "buruk",
+            "cukup",
+            "baik",
+            "sangat_baik",
+            null
+          ],
+          "title": "Mutu Pembacaan",
+          "description": "nilai mutu rata-rata dari mesin pembaca atas layout, OCR, dan teks. Ikut menilai layout: PDF digital yang teksnya utuh pun bisa bernilai cukup, jadi ini petunjuk, bukan ukuran salah baca. Kosong bila mesin tidak melaporkannya"
+        }
+      },
+      "required": [
+        "content_hash",
+        "doc_type",
+        "source_filename"
+      ],
+      "additionalProperties": false,
+      "description": "Setiap berkas yang masuk, apa pun jenisnya."
+    },
+    "contract": {
+      "type": "object",
+      "title": "Kontrak",
+      "properties": {
+        "document_id": {
+          "type": "integer",
+          "title": "ID Dokumen",
+          "description": "satu kontrak = satu dokumen"
+        },
+        "mybhakti_project_ref": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Rujukan Proyek MyBhakti",
+          "description": "proyek/deal di MyBhakti, diisi n8n -- pengikat semua dokumen satu proyek; sengaja bukan relasi (hlm. 7)"
+        },
+        "contract_type": {
+          "enum": [
+            "nota_pesanan",
+            "surat_pesanan",
+            "spk",
+            "kontrak_kerja_sama",
+            "pks",
+            "lainnya",
+            null
+          ],
+          "title": "Jenis Kontrak",
+          "description": "bentuk dokumen dasar"
+        },
+        "contract_number": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Nomor Kontrak",
+          "description": "nomor resmi kontrak / SPK / PKS"
+        },
+        "contract_number_internal": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Nomor Registrasi Internal",
+          "description": "nomor registrasi internal BUT"
+        },
+        "work_title": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Nama Pekerjaan",
+          "description": "judul pengadaan / lingkup pekerjaan"
+        },
+        "location_text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Lokasi",
+          "description": "kota/lokasi seperti tertulis di kontrak (tempat dibuat atau pelaksanaan)"
+        },
+        "contract_date_text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Tanggal Kontrak Tertulis",
+          "description": "apa adanya di dokumen"
+        },
+        "contract_date": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "title": "Tanggal Kontrak",
+          "description": "hasil baca; kosong bila ragu"
+        },
+        "start_date_text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Tanggal Mulai Tertulis"
+        },
+        "start_date": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "title": "Tanggal Mulai"
+        },
+        "end_date_text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Tanggal Selesai Tertulis"
+        },
+        "end_date": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "title": "Tanggal Selesai"
+        },
+        "duration_text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Jangka Waktu",
+          "description": "mis. '30 hari kalender'"
+        },
+        "contract_value": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "title": "Nilai Kontrak",
+          "description": "total termasuk PPN bila dokumen menyebutnya begitu"
+        },
+        "subtotal_value": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "title": "Subtotal"
+        },
+        "vat_value": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "title": "Nilai PPN"
+        },
+        "vat_percentage": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Persentase PPN",
+          "description": "apa adanya di dokumen"
+        },
+        "currency": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 3,
+          "title": "Mata Uang"
+        },
+        "payment_mechanism": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Cara Pembayaran"
+        },
+        "penalty_terms": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Ketentuan Denda"
+        },
+        "bast_terms": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Syarat Lampiran BAST",
+          "description": "ringkasan; rincian per syarat ada di tabel Syarat Kontrak"
+        },
+        "bank_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Nama Bank"
+        },
+        "bank_account_number": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Nomor Rekening"
+        },
+        "bank_account_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Nama Pemilik Rekening"
+        },
+        "_document_ref": {
+          "type": "string",
+          "title": "Rujukan document",
+          "description": "Nilai kunci induk; pengirim menukarnya dengan Id document.id."
+        }
+      },
+      "required": [
+        "_document_ref"
+      ],
+      "additionalProperties": false,
+      "description": "Kontrak/SPK pelanggan dalam bentuk apa pun -- dibaca sekali, dipakai sepanjang proyek (hlm. 11). Sumber kebenaran BAST pelanggan."
+    },
+    "contract_party": {
+      "type": "object",
+      "title": "Pihak Kontrak",
+      "properties": {
+        "contract_id": {
+          "type": "integer",
+          "title": "ID Kontrak"
+        },
+        "role": {
+          "enum": [
+            "pemberi_kerja",
+            "pelaksana"
+          ],
+          "title": "Peran",
+          "description": "pemberi_kerja = pelanggan; pelaksana = BUT. Ditentukan dari nama instansi, bukan dari sebutan 'Pihak Pertama/Kedua'"
+        },
+        "party_label_text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Sebutan di Dokumen",
+          "description": "mis. 'PIHAK PERTAMA' -- sebutan ini bisa terbalik antar-format kontrak, karena itu disimpan terpisah dari peran"
+        },
+        "org_name_text": {
+          "type": "string",
+          "title": "Nama Instansi"
+        },
+        "signer_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Nama Penandatangan",
+          "description": "kosong bila tidak terbaca"
+        },
+        "signer_title": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Jabatan Penandatangan"
+        },
+        "org_address_text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Alamat"
+        },
+        "mybhakti_party_ref": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Rujukan Pihak MyBhakti",
+          "description": "diisi n8n"
+        },
+        "_contract_ref": {
+          "type": "string",
+          "title": "Rujukan contract",
+          "description": "Nilai kunci induk; pengirim menukarnya dengan Id contract.id."
+        }
+      },
+      "required": [
+        "role",
+        "org_name_text",
+        "_contract_ref"
+      ],
+      "additionalProperties": false,
+      "description": "Pihak penandatangan kontrak seperti tertulis saat diteken -- bukan data master. Satu orang bisa muncul di banyak baris karena menandatangani banyak dokumen."
+    },
+    "contract_item": {
+      "type": "object",
+      "title": "Rincian Kontrak",
+      "properties": {
+        "contract_id": {
+          "type": "integer",
+          "title": "ID Kontrak"
+        },
+        "line_no": {
+          "type": "integer",
+          "title": "No Urut",
+          "description": "urutan baca di dokumen"
+        },
+        "category": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Kelompok"
+        },
+        "description": {
+          "type": "string",
+          "title": "Uraian"
+        },
+        "specification": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Spesifikasi"
+        },
+        "quantity": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "title": "Volume"
+        },
+        "unit": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Satuan"
+        },
+        "period": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Periode"
+        },
+        "unit_price": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "title": "Harga Satuan",
+          "description": "selalu dikonfirmasi PM (hlm. 20)"
+        },
+        "line_total": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "title": "Jumlah Harga"
+        },
+        "charge_type": {
+          "enum": [
+            "otc",
+            "mrc",
+            "otc_dan_mrc",
+            null
+          ],
+          "title": "Jenis Biaya",
+          "description": "dari judul kolom tabel tempat harganya tertulis, bukan tebakan. mrc = Harga Satuan adalah harga PER BULAN, jadi Jumlah Harga biasanya harga x volume x periode. Kosong bila tabel tidak menyebut OTC/MRC atau judulnya tidak jelas"
+        },
+        "remarks": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Keterangan"
+        },
+        "_contract_ref": {
+          "type": "string",
+          "title": "Rujukan contract",
+          "description": "Nilai kunci induk; pengirim menukarnya dengan Id contract.id."
+        }
+      },
+      "required": [
+        "line_no",
+        "description",
+        "_contract_ref"
+      ],
+      "additionalProperties": false,
+      "description": "BoQ kontrak = kewajiban ke pelanggan (hlm. 7). Sumber tunggal rincian pekerjaan untuk BAST pelanggan."
+    },
+    "contract_requirement": {
+      "type": "object",
+      "title": "Syarat Kontrak",
+      "properties": {
+        "contract_id": {
+          "type": "integer",
+          "title": "ID Kontrak"
+        },
+        "line_no": {
+          "type": "integer",
+          "title": "No Urut"
+        },
+        "requirement_type": {
+          "enum": [
+            "lampiran_wajib",
+            "syarat_serah_terima",
+            "boleh_parsial"
+          ],
+          "title": "Jenis Syarat",
+          "description": "lampiran wajib / syarat serah terima / boleh parsial"
+        },
+        "requirement_text": {
+          "type": "string",
+          "title": "Isi Syarat",
+          "description": "mis. 'Berita Acara Uji Terima'"
+        },
+        "clause_ref": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Pasal Rujukan",
+          "description": "mis. 'Pasal 9 ayat 2'"
+        },
+        "evidence_page": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "title": "Halaman",
+          "description": "halaman tempat syarat ini ditemukan"
+        },
+        "evidence_quote": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Kutipan Dokumen",
+          "description": "kutipan pendek agar PM tidak perlu membaca ulang kontrak (hlm. 11)"
+        },
+        "_contract_ref": {
+          "type": "string",
+          "title": "Rujukan contract",
+          "description": "Nilai kunci induk; pengirim menukarnya dengan Id contract.id."
+        }
+      },
+      "required": [
+        "line_no",
+        "requirement_type",
+        "requirement_text",
+        "_contract_ref"
+      ],
+      "additionalProperties": false,
+      "description": "Aturan dari kontrak, bukan angka: lampiran wajib, syarat serah terima, boleh parsial (hlm. 11). Baris lampiran wajib adalah separuh checklist gabungan BAST."
+    },
+    "contract_payment_term": {
+      "type": "object",
+      "title": "Ketentuan Pembayaran",
+      "properties": {
+        "contract_id": {
+          "type": "integer",
+          "title": "ID Kontrak"
+        },
+        "line_no": {
+          "type": "integer",
+          "title": "No Urut",
+          "description": "urutan di daftar Ketentuan Pembayaran dokumen"
+        },
+        "term_text": {
+          "type": "string",
+          "title": "Isi Ketentuan",
+          "description": "kalimat apa adanya"
+        },
+        "term_label_text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Termin",
+          "description": "sebutan termin seperti tertulis ('Termin I', 'Uang Muka', 'Pelunasan'); kosong bila baris ini bukan satu termin tertentu"
+        },
+        "amount": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "title": "Nilai Termin",
+          "description": "hanya bila baris menyebut satu termin dengan tepat satu nominal Rp. Tidak pernah dihitung dari persentase atau dibagi dari total"
+        },
+        "percentage_text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Persentase",
+          "description": "apa adanya, mis. '30%'"
+        },
+        "evidence_page": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "title": "Halaman",
+          "description": "halaman tempat ketentuan ini ditemukan"
+        },
+        "evidence_quote": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Kutipan Dokumen"
+        },
+        "_contract_ref": {
+          "type": "string",
+          "title": "Rujukan contract",
+          "description": "Nilai kunci induk; pengirim menukarnya dengan Id contract.id."
+        }
+      },
+      "required": [
+        "line_no",
+        "term_text",
+        "_contract_ref"
+      ],
+      "additionalProperties": false,
+      "description": "Termin dan syarat pembayaran kontrak. BAST sering per termin (WORKSHOP_SKEMA: kontrak -> BAST 1:N), jadi termin perlu ada sebelum skema BAST disepakati. Baris tanpa Termin adalah syarat pembayaran umum (lampiran tagihan, rekening, back to back)."
+    },
+    "sph": {
+      "type": "object",
+      "title": "SPH Vendor",
+      "properties": {
+        "document_id": {
+          "type": "integer",
+          "title": "ID Dokumen"
+        },
+        "mybhakti_project_ref": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Rujukan Proyek MyBhakti",
+          "description": "diisi n8n"
+        },
+        "mybhakti_vendor_ref": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Rujukan Vendor MyBhakti",
+          "description": "diisi n8n"
+        },
+        "sph_number": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Nomor SPH"
+        },
+        "sph_date_text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Tanggal SPH Tertulis"
+        },
+        "sph_date": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "title": "Tanggal SPH"
+        },
+        "project_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Perihal",
+          "description": "perihal / nama pekerjaan yang ditawarkan"
+        },
+        "client_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Ditujukan Kepada",
+          "description": "instansi yang dituju surat"
+        },
+        "vendor_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Nama Vendor",
+          "description": "penerbit SPH seperti tertulis"
+        },
+        "subtotal_value": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "title": "Subtotal"
+        },
+        "vat_percentage": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Persentase PPN",
+          "description": "apa adanya di dokumen"
+        },
+        "vat_value": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "title": "Nilai PPN"
+        },
+        "total_price": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "title": "Total Penawaran",
+          "description": "grand total"
+        },
+        "validity_text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Masa Berlaku",
+          "description": "masa berlaku penawaran"
+        },
+        "payment_mechanism": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Cara Pembayaran"
+        },
+        "currency": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 3,
+          "title": "Mata Uang"
+        },
+        "_document_ref": {
+          "type": "string",
+          "title": "Rujukan document",
+          "description": "Nilai kunci induk; pengirim menukarnya dengan Id document.id."
+        }
+      },
+      "required": [
+        "_document_ref"
+      ],
+      "additionalProperties": false,
+      "description": "Surat penawaran harga dari vendor (rantai hulu) -- lahir dari kebutuhan kontrak."
+    },
+    "sph_item": {
+      "type": "object",
+      "title": "Rincian SPH",
+      "properties": {
+        "sph_id": {
+          "type": "integer",
+          "title": "ID SPH"
+        },
+        "line_no": {
+          "type": "integer",
+          "title": "No Urut",
+          "description": "urutan baca, bukan kolom 'No' di dokumen"
+        },
+        "category": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Kelompok"
+        },
+        "description": {
+          "type": "string",
+          "title": "Uraian"
+        },
+        "specification": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Spesifikasi"
+        },
+        "brand": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Merek"
+        },
+        "part_number": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Nomor Part"
+        },
+        "quantity": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "title": "Volume"
+        },
+        "unit": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Satuan"
+        },
+        "period": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Periode"
+        },
+        "unit_price": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "title": "Harga Satuan",
+          "description": "selalu dikonfirmasi PM (hlm. 20)"
+        },
+        "line_total": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "title": "Jumlah Harga"
+        },
+        "charge_type": {
+          "enum": [
+            "otc",
+            "mrc",
+            "otc_dan_mrc",
+            null
+          ],
+          "title": "Jenis Biaya",
+          "description": "dari judul kolom tabel tempat harganya tertulis, bukan tebakan. mrc = Harga Satuan adalah harga PER BULAN, jadi Jumlah Harga biasanya harga x volume x periode. Kosong bila tabel tidak menyebut OTC/MRC atau judulnya tidak jelas"
+        },
+        "remarks": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Keterangan"
+        },
+        "_sph_ref": {
+          "type": "string",
+          "title": "Rujukan sph",
+          "description": "Nilai kunci induk; pengirim menukarnya dengan Id sph.id."
+        }
+      },
+      "required": [
+        "line_no",
+        "description",
+        "_sph_ref"
+      ],
+      "additionalProperties": false,
+      "description": "Baris penawaran vendor. Relasi ke barang yang dibeli (procurement item) untuk tabel banding harga dirancang di Bulan 5 -- belum ada di sini."
+    },
+    "extracted_field": {
+      "type": "object",
+      "title": "Hasil Ekstraksi",
+      "properties": {
+        "document_id": {
+          "type": "integer",
+          "title": "ID Dokumen"
+        },
+        "field_path": {
+          "type": "string",
+          "title": "Nama Field",
+          "description": "mis. 'Nomor Kontrak Kerja' atau 'List Item/Barang[0].Harga Satuan'"
+        },
+        "ai_value_text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Nilai Terbaca Sistem"
+        },
+        "evidence_page": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "title": "Halaman Bukti",
+          "description": "dihitung sistem, bukan ditulis LLM"
+        },
+        "evidence_quote": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Kutipan Bukti",
+          "description": "potongan teks dokumen tempat nilai ditemukan"
+        },
+        "evidence_score": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "title": "Skor Bukti",
+          "description": "0-1: seberapa persis nilai ditemukan di teks dokumen"
+        },
+        "confidence": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "title": "Skor Keyakinan",
+          "description": "0-1: gabungan Skor Bukti, mutu teks sumber, dan hasil aturan validasi. Untuk mengurutkan antrean PM dari yang paling berisiko; BUKAN persetujuan"
+        },
+        "system_status": {
+          "enum": [
+            "bukti_kuat",
+            "bukti_cukup",
+            "perlu_dicek",
+            "tidak_ada_di_dokumen",
+            "bertentangan",
+            "kosong"
+          ],
+          "title": "Status Bukti",
+          "description": "saran sistem, BUKAN persetujuan. Yang diperiksa sistem hanya apakah nilai ada di dokumen, bukan apakah perannya benar"
+        },
+        "status_reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Alasan Status",
+          "description": "kenapa sistem memberi Status Bukti ini, mis. aturan validasi yang dilanggar atau bacaan OCR kedua yang berbeda. Kosong bila tidak ada catatan"
+        },
+        "_document_ref": {
+          "type": "string",
+          "title": "Rujukan document",
+          "description": "Nilai kunci induk; pengirim menukarnya dengan Id document.id."
+        }
+      },
+      "required": [
+        "field_path",
+        "system_status",
+        "_document_ref"
+      ],
+      "additionalProperties": false,
+      "description": "Satu baris per field: nilai terbaca + bukti. Antrean kerja PM. Ditulis mesin saja; dokumen yang sudah mulai diperiksa PM tidak ditimpa otomatis."
+    },
+    "extraction_run": {
+      "type": "object",
+      "title": "Riwayat Pemrosesan",
+      "properties": {
+        "document_id": {
+          "type": "integer",
+          "title": "ID Dokumen"
+        },
+        "ocr_engine": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Mesin OCR"
+        },
+        "llm_model": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Model LLM"
+        },
+        "prompt_version": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Versi Prompt"
+        },
+        "schema_version": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Versi Skema"
+        },
+        "llm_call_count": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "title": "Jumlah Panggilan LLM"
+        },
+        "parse_seconds": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "title": "Detik Pembacaan"
+        },
+        "extract_seconds": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "title": "Detik Ekstraksi"
+        },
+        "validation_status": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Status Validasi"
+        },
+        "started_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "title": "Mulai"
+        },
+        "_document_ref": {
+          "type": "string",
+          "title": "Rujukan document",
+          "description": "Nilai kunci induk; pengirim menukarnya dengan Id document.id."
+        }
+      },
+      "required": [
+        "_document_ref"
+      ],
+      "additionalProperties": false,
+      "description": "Jejak tiap pemrosesan -- dasar bukti 'Terukur' (hlm. 21). Hanya di PostgreSQL.",
+      "x-in-nocodb": false
+    }
+  }
+}
