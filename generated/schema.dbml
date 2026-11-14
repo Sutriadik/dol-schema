@@ -1,5 +1,5 @@
 // Open ADE: Delivery Ops Layer, skema companion NocoDB
-// Dibangkitkan dari dol_schema/model.py (versi companion-2026.10.7).
+// Dibangkitkan dari dol_schema/model.py (versi companion-2026.11.1).
 // JANGAN diedit tangan: ubah model.py lalu jalankan `python -m dol_schema --emit`.
 // Buka di dbdiagram.io (tempel isi berkas ini) atau ekstensi DBML di VS Code.
 
@@ -90,6 +90,7 @@ Table contract_item [headercolor: #3498DB] {
   line_total numeric(18,2) [note: 'Jumlah Harga; CHECK (line_total >= 0)']
   charge_type contract_item_charge_type [note: 'Jenis Biaya. dari judul kolom tabel tempat harganya tertulis, bukan tebakan. mrc = Harga Satuan adalah harga PER BULAN, jadi Jumlah Harga biasanya harga x volume x periode. Kosong bila tabel tidak menyebut OTC/MRC atau judulnya tidak jelas']
   remarks text [note: 'Keterangan']
+  evidence_kind contract_item_evidence_kind [note: '[DIISI PM] Jenis Bukti. diputuskan PM bersama Network: menentukan foto apa yang wajib (Aturan Evidence). Parser tidak mengisinya']
   created_at timestamptz [not null, default: `now()`, note: 'Dibuat. UTC']
   updated_at timestamptz [not null, default: `now()`, note: 'Diperbarui. UTC, diperbarui trigger']
 
@@ -139,17 +140,99 @@ Table contract_payment_term [headercolor: #3498DB] {
   Note: 'Ketentuan Pembayaran. Termin dan syarat pembayaran kontrak. BAST sering per termin (WORKSHOP_SKEMA: kontrak -> BAST 1:N), jadi termin perlu ada sebelum skema BAST disepakati. Baris tanpa Termin adalah syarat pembayaran umum (lampiran tagihan, rekening, back to back). Ditulis oleh: mesin (pipeline). Pemilik: AI Engineer'
 }
 
+Table procurement_request [headercolor: #27AE60] {
+  id bigint [pk, increment]
+  request_number text [not null, unique, note: 'Nomor Permintaan. dari numbering service (dol-numbering); kunci anti-dobel']
+  mybhakti_project_ref text [not null, note: 'Rujukan Proyek MyBhakti. poros konteks: pengadaan bisa ada sebelum kontrak terbit']
+  contract_id integer [note: 'ID Kontrak. kosong pada tahap pra-kontrak; diisi n8n/PM setelah kontrak terbit']
+  title text [not null, note: 'Judul Permintaan']
+  sourcing_stage procurement_request_sourcing_stage [not null, note: 'Tahap']
+  status procurement_request_status [not null, default: 'draf', note: 'Status. digerakkan n8n; satu-satunya pengubah status']
+  requested_by text [note: 'Diminta Oleh']
+  mybhakti_po_ref text [note: 'Rujukan PO MyBhakti. diisi n8n setelah PO terbit']
+  created_at timestamptz [not null, default: `now()`, note: 'Dibuat. UTC']
+  updated_at timestamptz [not null, default: `now()`, note: 'Diperbarui. UTC, diperbarui trigger']
+
+  Note: 'Permintaan Pengadaan. Satu paket kebutuhan barang/jasa yang dimintakan penawaran ke vendor. Lahir dari BoQ kontrak (pasca kontrak) atau dari estimasi tender (pra kontrak). Ditulis oleh: mesin (pipeline). Pemilik: RPA Engineer'
+}
+
+Table procurement_item [headercolor: #27AE60] {
+  id bigint [pk, increment]
+  procurement_request_id integer [not null, note: 'ID Permintaan']
+  line_no integer [not null, note: 'No Urut; CHECK (line_no > 0)']
+  item_name text [not null, note: 'Nama Barang atau Jasa']
+  specification text [note: 'Spesifikasi']
+  quantity numeric(18,2) [note: 'Volume; CHECK (quantity >= 0)']
+  unit text [note: 'Satuan']
+  budget_unit_price numeric(18,2) [note: 'HPS Satuan. harga perkiraan sendiri per satuan; pembanding penawaran vendor; CHECK (budget_unit_price >= 0)']
+  evidence_kind procurement_item_evidence_kind [note: '[DIISI PM] Jenis Bukti. diputuskan PM bersama Network; menentukan Aturan Evidence saat barang diterima']
+  created_at timestamptz [not null, default: `now()`, note: 'Dibuat. UTC']
+  updated_at timestamptz [not null, default: `now()`, note: 'Diperbarui. UTC, diperbarui trigger']
+
+  indexes {
+    (procurement_request_id, line_no) [unique]
+  }
+
+  Note: 'BoQ Permintaan. Barang yang DIBELI (hlm. 7), dipisah dari Rincian Kontrak (barang yang dijual). Isi SPPH dan acuan banding harga. Ditulis oleh: mesin (pipeline). Pemilik: RPA Engineer'
+}
+
+Table contract_procurement_allocation [headercolor: #E67E22] {
+  id bigint [pk, increment]
+  contract_item_id integer [not null, note: 'ID Rincian Kontrak']
+  procurement_item_id integer [not null, note: 'ID BoQ Permintaan']
+  allocated_quantity numeric(18,2) [not null, note: 'Volume Dialokasikan; CHECK (allocated_quantity > 0)']
+  linked_by text [note: 'Ditautkan Oleh']
+  note text [note: 'Catatan']
+  created_at timestamptz [not null, default: `now()`, note: 'Dibuat. UTC']
+  updated_at timestamptz [not null, default: `now()`, note: 'Diperbarui. UTC, diperbarui trigger']
+
+  indexes {
+    (contract_item_id, procurement_item_id) [unique]
+  }
+
+  Note: 'Alokasi Kontrak Permintaan. Rekonsiliasi BoQ: barang beli mana yang memenuhi baris kontrak mana, berapa volume. Satu baris kontrak \'1 Paket\' bisa dipenuhi 5 jenis barang beli (temuan BAST A). Ditautkan PM; mesin hanya membaca. Ditulis oleh: MANUSIA (PM) -- pipeline tidak pernah menulis ke sini. Pemilik: PM'
+}
+
+Table spph [headercolor: #27AE60] {
+  id bigint [pk, increment]
+  spph_number text [not null, unique, note: 'Nomor SPPH. dari numbering service; satu surat = satu vendor = satu nomor (template E)']
+  procurement_request_id integer [not null, note: 'ID Permintaan']
+  document_id integer [note: 'ID Dokumen. PDF SPPH hasil render, didaftarkan sebagai dokumen (doc_type spph) agar isi yang terkirim bisa direkonstruksi; snapshot, bukan tautan ke data hidup']
+  mybhakti_vendor_ref text [note: 'Rujukan Vendor MyBhakti. diisi n8n']
+  vendor_name text [not null, note: 'Nama Vendor']
+  vendor_email text [not null, note: 'Email Vendor']
+  issue_date date [not null, note: 'Tanggal Surat']
+  response_deadline date [note: 'Batas Balasan']
+  email_thread_id text [unique, note: 'ID Thread Email. Gmail threadId pengiriman; balasan di thread ini = calon SPH untuk SPPH ini. Thread hanya PETUNJUK relasi: n8n tetap mencocokkan vendor & nomor SPPH dirujuk']
+  email_message_id text [note: 'ID Pesan Email']
+  sent_at timestamptz [note: 'Waktu Kirim']
+  status spph_status [not null, default: 'draf', note: 'Status']
+  approved_by text [note: '[DIISI PM] Disetujui Oleh']
+  approved_at timestamptz [note: '[DIISI PM] Waktu Disetujui']
+  created_at timestamptz [not null, default: `now()`, note: 'Dibuat. UTC']
+  updated_at timestamptz [not null, default: `now()`, note: 'Diperbarui. UTC, diperbarui trigger']
+
+  Note: 'SPPH. Surat Permintaan Penawaran Harga ke SATU vendor. Isi redaksinya dicek PM sebelum dikirim (Disetujui Oleh); setelah terkirim tidak diubah, revisi = SPPH baru. Ditulis oleh: mesin (pipeline). Pemilik: RPA Engineer'
+}
+
 Table sph [headercolor: #3498DB] {
   id bigint [pk, increment]
   document_id integer [not null, unique, note: 'ID Dokumen']
   mybhakti_project_ref text [note: 'Rujukan Proyek MyBhakti. diisi n8n']
   mybhakti_vendor_ref text [note: 'Rujukan Vendor MyBhakti. diisi n8n']
+  spph_id integer [note: 'ID SPPH. diisi n8n dari thread email balasan; kosong bila SPH datang tanpa SPPH']
+  spph_number_ref_text text [note: 'Nomor SPPH Dirujuk. dibaca parser dari kalimat \'Merujuk Surat Permintaan ... Nomor ...\'. Bila berbeda dari SPPH yang ditautkan n8n -> tanda untuk PM']
+  direction sph_direction [note: 'Arah. masuk_dari_vendor = penawaran ke BUT (bahan banding harga); keluar_ke_pelanggan = SPH terbitan BUT sendiri. Parser menandai bila penerbitnya BUT; n8n menimpa bila tahu lebih pasti']
+  revision_no integer [not null, default: 1, note: 'Revisi Ke. 1 = penawaran pertama; naik tiap vendor mengirim revisi (setelah negosiasi); CHECK (revision_no > 0)']
+  supersedes_sph_id integer [note: 'Menggantikan SPH. SPH revisi menunjuk penawaran sebelumnya; diisi n8n']
   sph_number text [note: 'Nomor SPH']
   sph_date_text text [note: 'Tanggal SPH Tertulis']
   sph_date date [note: 'Tanggal SPH']
   project_name text [note: 'Perihal. perihal / nama pekerjaan yang ditawarkan']
   client_name text [note: 'Ditujukan Kepada. instansi yang dituju surat']
   vendor_name text [note: 'Nama Vendor. penerbit SPH seperti tertulis']
+  vendor_address_text text [note: 'Alamat Vendor. dari kop surat, apa adanya']
+  vendor_contact_text text [note: 'Kontak Vendor. telepon/email dari kop surat']
   subtotal_value numeric(18,2) [note: 'Subtotal; CHECK (subtotal_value >= 0)']
   vat_percentage text [note: 'Persentase PPN. apa adanya di dokumen']
   vat_value numeric(18,2) [note: 'Nilai PPN; CHECK (vat_value >= 0)']
@@ -160,7 +243,7 @@ Table sph [headercolor: #3498DB] {
   created_at timestamptz [not null, default: `now()`, note: 'Dibuat. UTC']
   updated_at timestamptz [not null, default: `now()`, note: 'Diperbarui. UTC, diperbarui trigger']
 
-  Note: 'SPH Vendor. Surat penawaran harga dari vendor (rantai hulu) -- lahir dari kebutuhan kontrak. Ditulis oleh: mesin (pipeline). Pemilik: AI Engineer'
+  Note: 'SPH Vendor. Surat penawaran harga (rantai hulu). Satu baris per dokumen; revisi vendor adalah baris baru yang menunjuk pendahulunya. Ditulis oleh: mesin (pipeline). Pemilik: AI Engineer'
 }
 
 Table sph_item [headercolor: #3498DB] {
@@ -179,6 +262,7 @@ Table sph_item [headercolor: #3498DB] {
   line_total numeric(18,2) [note: 'Jumlah Harga; CHECK (line_total >= 0)']
   charge_type sph_item_charge_type [note: 'Jenis Biaya. dari judul kolom tabel tempat harganya tertulis, bukan tebakan. mrc = Harga Satuan adalah harga PER BULAN, jadi Jumlah Harga biasanya harga x volume x periode. Kosong bila tabel tidak menyebut OTC/MRC atau judulnya tidak jelas']
   remarks text [note: 'Keterangan']
+  procurement_item_id integer [note: '[DIISI PM] ID BoQ Permintaan. barang permintaan yang ditawar baris ini; dasar tabel banding harga antar-vendor. Dicocokkan PM (nama item vendor jarang sama dengan nama permintaan); proses ulang parser tidak menyentuhnya']
   created_at timestamptz [not null, default: `now()`, note: 'Dibuat. UTC']
   updated_at timestamptz [not null, default: `now()`, note: 'Diperbarui. UTC, diperbarui trigger']
 
@@ -186,7 +270,31 @@ Table sph_item [headercolor: #3498DB] {
     (sph_id, line_no) [unique]
   }
 
-  Note: 'Rincian SPH. Baris penawaran vendor. Relasi ke barang yang dibeli (procurement item) untuk tabel banding harga dirancang di Bulan 5 -- belum ada di sini. Ditulis oleh: mesin (pipeline). Pemilik: AI Engineer'
+  Note: 'Rincian SPH. Baris penawaran vendor. Banding harga = Rincian SPH dari beberapa vendor yang menunjuk BoQ Permintaan yang sama. Ditulis oleh: mesin (pipeline). Pemilik: AI Engineer'
+}
+
+Table negotiation [headercolor: #27AE60] {
+  id bigint [pk, increment]
+  sph_id integer [not null, note: 'ID SPH']
+  round_no integer [not null, note: 'Ronde; CHECK (round_no > 0)']
+  document_id integer [note: 'ID Dokumen. BA Negosiasi (doc_type ba_nego) bila ada']
+  ba_nego_number text [unique, note: 'Nomor BA Nego']
+  negotiation_date date [note: 'Tanggal Negosiasi']
+  initial_total numeric(18,2) [note: 'Nilai Awal; CHECK (initial_total >= 0)']
+  agreed_total numeric(18,2) [note: 'Nilai Disepakati; CHECK (agreed_total >= 0)']
+  agreed_terms text [note: 'Ketentuan Disepakati']
+  status negotiation_status [not null, default: 'berjalan', note: 'Status']
+  decided_by text [note: '[DIISI PM] Diputuskan Oleh']
+  decided_at timestamptz [note: '[DIISI PM] Waktu Diputuskan']
+  decision_note text [note: '[DIISI PM] Catatan Keputusan']
+  created_at timestamptz [not null, default: `now()`, note: 'Dibuat. UTC']
+  updated_at timestamptz [not null, default: `now()`, note: 'Diperbarui. UTC, diperbarui trigger']
+
+  indexes {
+    (sph_id, round_no) [unique]
+  }
+
+  Note: 'Negosiasi. Satu ronde negosiasi atas satu penawaran. Hasilnya biasanya SPH revisi (baris sph baru dengan revision_no + 1) lalu PO di MyBhakti. Ditulis oleh: mesin (pipeline). Pemilik: RPA Engineer'
 }
 
 Table bast [headercolor: #F1C40F] {
@@ -295,27 +403,100 @@ Table bast_draft [headercolor: #F1C40F] {
   Note: 'Draf BAST. DITUNDA: dirancang bersama RPA (nomor & render) dan Network Engineer (lampiran) di workshop skema. Belum punya kunci anti-dobel: wajib diputuskan sebelum berlaku, karena tanpa kunci, pengiriman ulang menghapus persetujuan PM. Ditulis oleh: USULAN, belum dibuat di NocoDB. Pemilik: RPA Engineer'
 }
 
-Table evidence_photo [headercolor: #F1C40F] {
+Table site_visit [headercolor: #8E44AD] {
   id bigint [pk, increment]
-  odk_instance_id text [not null, unique, note: 'ID Kiriman ODK. sinkron ulang = pembaruan, bukan baris kembar']
-  contract_item_id integer [not null, note: 'ID Rincian Kontrak']
-  requirement_id integer [note: 'ID Syarat Kontrak']
-  component_label text [note: 'Komponen. mis. \'4 Unit Switch\'']
-  photo_type evidence_photo_photo_type [not null, note: 'Jenis Foto']
-  serial_number text [note: 'Nomor Seri']
-  photo_url text [not null, note: 'Tautan Foto']
-  taken_at timestamptz [not null, note: 'Waktu Foto']
-  gps_lat numeric(9,6) [note: 'Lintang']
+  odk_instance_id text [not null, unique, note: 'ID Kiriman ODK. instanceID kiriman ODK Central; sinkron ulang memperbarui baris yang sama']
+  mybhakti_project_ref text [not null, note: 'Rujukan Proyek MyBhakti. dipilih teknisi dari daftar (Entity ODK yang diunggah n8n), bukan diketik']
+  contract_id integer [note: 'ID Kontrak. kosong bila kontrak belum ada (pengadaan pra-kontrak)']
+  activity_type site_visit_activity_type [not null, note: 'Jenis Kegiatan']
+  site_name text [note: 'Nama Lokasi. BAST B mengelompokkan bukti per OPD']
+  gps_lat numeric(9,6) [note: 'Lintang. geopoint ODK saat kirim, bukan stempel foto']
   gps_lon numeric(9,6) [note: 'Bujur']
+  gps_accuracy_m numeric(18,2) [note: 'Akurasi GPS Meter; CHECK (gps_accuracy_m >= 0)']
+  visited_at timestamptz [not null, note: 'Waktu Kunjungan']
+  technician_name text [note: 'Teknisi']
+  pic_name text [note: 'PIC Lokasi']
+  technician_signature_url text [note: 'TTD Teknisi']
+  pic_signature_url text [note: 'TTD PIC']
+  odk_form_id text [note: 'ID Formulir ODK']
+  odk_form_version text [note: 'Versi Formulir ODK. versi XLSForm saat kiriman dibuat; aturan evidence yang berlaku saat itu']
   auto_check_notes text [note: 'Catatan Cek Otomatis']
-  review_status evidence_photo_review_status [not null, default: 'pending', note: '[DIISI PM] Status Review']
+  created_at timestamptz [not null, default: `now()`, note: 'Dibuat. UTC']
+  updated_at timestamptz [not null, default: `now()`, note: 'Diperbarui. UTC, diperbarui trigger']
+
+  Note: 'Kunjungan Lapangan. Satu kiriman ODK = satu lokasi per kunjungan. Induk semua unit dan berkas bukti. Ditulis oleh: mesin (pipeline). Pemilik: Network Engineer'
+}
+
+Table evidence_unit [headercolor: #8E44AD] {
+  id bigint [pk, increment]
+  site_visit_id integer [not null, note: 'ID Kunjungan']
+  odk_row_id text [not null, unique, note: 'ID Baris ODK. id baris repeat-group di ODK; kunci anti-dobel']
+  procurement_item_id integer [note: 'ID BoQ Permintaan. barang yang diterima (BAST vendor)']
+  contract_item_id integer [note: 'ID Rincian Kontrak. baris kontrak yang dibuktikan (BAST pelanggan); minimal satu dari dua rujukan terisi, kecuali jasa tanpa BoQ']
+  component_label text [note: 'Komponen. mis. \'Switch 24 port\'']
+  serial_number text [note: 'Nomor Seri. hasil scan barcode di ODK, bukan ketikan; diperiksa unik lintas proyek']
+  mac_address text [note: 'Alamat MAC']
+  brand_model text [note: 'Merek Model']
+  service_period text [note: 'Periode Layanan. untuk layanan berkala, mis. \'2026-03\'']
+  auto_check_notes text [note: 'Catatan Cek Otomatis']
+  review_status evidence_unit_review_status [not null, default: 'menunggu', note: '[DIISI PM] Status Review. ditolak = teknisi harus mengulang; alasannya di Catatan Review']
   reviewed_by text [note: '[DIISI PM] Diperiksa Oleh']
   reviewed_at timestamptz [note: '[DIISI PM] Waktu Diperiksa']
   review_note text [note: '[DIISI PM] Catatan Review']
   created_at timestamptz [not null, default: `now()`, note: 'Dibuat. UTC']
   updated_at timestamptz [not null, default: `now()`, note: 'Diperbarui. UTC, diperbarui trigger']
 
-  Note: 'Foto Evidence. DITUNDA: usulan untuk disepakati dengan Network Engineer (dol-odk & dol-bast-compiler, hlm. 15). Lampiran wajib kontrak sering berupa DOKUMEN (BA uji terima, surat jalan), bukan foto -- bentuk tabel bukti perlu dibahas bersama. Ditulis oleh: USULAN, belum dibuat di NocoDB. Pemilik: Network Engineer'
+  Note: 'Unit Evidence. Satu unit yang dibuktikan: satu perangkat, satu roll, satu lisensi, satu periode. Verifikasi PM per unit, bukan per foto. Ditulis oleh: mesin (pipeline). Pemilik: Network Engineer'
+}
+
+Table evidence_file [headercolor: #8E44AD] {
+  id bigint [pk, increment]
+  site_visit_id integer [not null, note: 'ID Kunjungan']
+  evidence_unit_id integer [note: 'ID Unit Evidence. kosong untuk foto kegiatan per lokasi (jasa instalasi)']
+  requirement_id integer [note: 'ID Syarat Kontrak. lampiran wajib kontrak yang dipenuhi berkas ini (BA uji terima, surat jalan)']
+  odk_attachment_name text [not null, note: 'Nama Lampiran ODK. kunci anti-dobel bersama ID Kunjungan']
+  shot_type evidence_file_shot_type [not null, note: 'Jenis Berkas']
+  file_url text [not null, note: 'Tautan Berkas. object storage (S3/MinIO/Drive), bukan lampiran NocoDB; URL tidak publik']
+  file_sha256 text [note: 'Sidik Berkas. berkas yang sama di dua unit terlihat']
+  mime_type text [note: 'Tipe Berkas']
+  file_size_bytes integer [note: 'Ukuran Byte; CHECK (file_size_bytes >= 0)']
+  taken_at timestamptz [note: 'Waktu Ambil. EXIF bila ada, else waktu kirim']
+  exif_lat numeric(9,6) [note: 'Lintang EXIF. sering kosong: aplikasi pesan membuang EXIF']
+  exif_lon numeric(9,6) [note: 'Bujur EXIF']
+  decoded_sn text [note: 'SN Terbaca dari Foto. hasil decode barcode, dibandingkan dengan Nomor Seri unit (deterministik)']
+  sharpness_score numeric(18,2) [note: 'Skor Ketajaman. variance of Laplacian; rendah = calon buram, PM yang memutuskan; CHECK (sharpness_score >= 0)']
+  auto_check_notes text [note: 'Catatan Cek Otomatis']
+  review_status evidence_file_review_status [not null, default: 'menunggu', note: '[DIISI PM] Status Review. ditolak = teknisi harus mengulang; alasannya di Catatan Review']
+  reviewed_by text [note: '[DIISI PM] Diperiksa Oleh']
+  reviewed_at timestamptz [note: '[DIISI PM] Waktu Diperiksa']
+  review_note text [note: '[DIISI PM] Catatan Review']
+  created_at timestamptz [not null, default: `now()`, note: 'Dibuat. UTC']
+  updated_at timestamptz [not null, default: `now()`, note: 'Diperbarui. UTC, diperbarui trigger']
+
+  indexes {
+    (site_visit_id, odk_attachment_name) [unique]
+  }
+
+  Note: 'Berkas Evidence. Satu foto atau dokumen dari lapangan. Lampiran wajib kontrak yang berupa dokumen (laporan bulanan, BA uji terima) masuk ke sini dengan Jenis Berkas dokumen/laporan. Ditulis oleh: mesin (pipeline). Pemilik: Network Engineer'
+}
+
+Table evidence_rule [headercolor: #8E44AD] {
+  id bigint [pk, increment]
+  activity_type evidence_rule_activity_type [not null, note: 'Jenis Kegiatan']
+  evidence_kind evidence_rule_evidence_kind [note: 'Jenis Bukti. kosong = aturan per lokasi yang berlaku untuk semua jenis barang']
+  shot_type evidence_rule_shot_type [not null, note: 'Jenis Berkas']
+  scope evidence_rule_scope [not null, note: 'Berlaku Per']
+  min_count integer [not null, default: 1, note: 'Jumlah Minimal; CHECK (min_count > 0)']
+  guidance text [note: 'Panduan. kalimat untuk teknisi di formulir ODK']
+  active integer [not null, default: 1, note: 'Aktif; CHECK (active IN (0, 1))']
+  created_at timestamptz [not null, default: `now()`, note: 'Dibuat. UTC']
+  updated_at timestamptz [not null, default: `now()`, note: 'Diperbarui. UTC, diperbarui trigger']
+
+  indexes {
+    (activity_type, evidence_kind, shot_type) [unique]
+  }
+
+  Note: 'Aturan Evidence. Foto apa yang wajib, berapa, per apa -- sebagai DATA yang dirawat Network Engineer. Dipakai n8n/compiler untuk cek kelengkapan dan oleh XLSForm sebagai pilihan. Ditulis oleh: MANUSIA (PM) -- pipeline tidak pernah menulis ke sini. Pemilik: Network Engineer'
 }
 
 Table extracted_field [headercolor: #3498DB] {
@@ -386,8 +567,19 @@ Ref: contract_party.contract_id > contract.id [delete: cascade]
 Ref: contract_item.contract_id > contract.id [delete: cascade]
 Ref: contract_requirement.contract_id > contract.id [delete: cascade]
 Ref: contract_payment_term.contract_id > contract.id [delete: cascade]
+Ref: procurement_request.contract_id > contract.id [delete: restrict]
+Ref: procurement_item.procurement_request_id > procurement_request.id [delete: cascade]
+Ref: contract_procurement_allocation.contract_item_id > contract_item.id [delete: restrict]
+Ref: contract_procurement_allocation.procurement_item_id > procurement_item.id [delete: restrict]
+Ref: spph.procurement_request_id > procurement_request.id [delete: restrict]
+Ref: spph.document_id > document.id [delete: cascade]
 Ref: sph.document_id - document.id [delete: cascade]
+Ref: sph.spph_id > spph.id [delete: restrict]
+Ref: sph.supersedes_sph_id > sph.id [delete: restrict]
 Ref: sph_item.sph_id > sph.id [delete: cascade]
+Ref: sph_item.procurement_item_id > procurement_item.id [delete: restrict]
+Ref: negotiation.sph_id > sph.id [delete: restrict]
+Ref: negotiation.document_id > document.id [delete: cascade]
 Ref: bast.document_id - document.id [delete: cascade]
 Ref: bast.contract_id > contract.id [delete: restrict]
 Ref: bast_party.bast_id > bast.id [delete: cascade]
@@ -396,8 +588,13 @@ Ref: bast_item.contract_item_id > contract_item.id [delete: restrict]
 Ref: bast_condition.bast_id > bast.id [delete: cascade]
 Ref: bast_draft.contract_id > contract.id [delete: cascade]
 Ref: bast_draft.generated_bast_id > bast.id [delete: restrict]
-Ref: evidence_photo.contract_item_id > contract_item.id [delete: restrict]
-Ref: evidence_photo.requirement_id > contract_requirement.id [delete: restrict]
+Ref: site_visit.contract_id > contract.id [delete: restrict]
+Ref: evidence_unit.site_visit_id > site_visit.id [delete: cascade]
+Ref: evidence_unit.procurement_item_id > procurement_item.id [delete: restrict]
+Ref: evidence_unit.contract_item_id > contract_item.id [delete: restrict]
+Ref: evidence_file.site_visit_id > site_visit.id [delete: cascade]
+Ref: evidence_file.evidence_unit_id > evidence_unit.id [delete: cascade]
+Ref: evidence_file.requirement_id > contract_requirement.id [delete: restrict]
 Ref: extracted_field.document_id > document.id [delete: cascade]
 Ref: field_review.document_id > document.id [delete: restrict]
 Ref: field_review.extracted_field_id > extracted_field.id [delete: restrict]
@@ -410,6 +607,8 @@ Enum document_doc_type {
   kontrak
   sph
   bast
+  spph
+  ba_nego
 }
 
 Enum document_parse_quality {
@@ -439,16 +638,65 @@ Enum contract_item_charge_type {
   otc_dan_mrc
 }
 
+Enum contract_item_evidence_kind {
+  perangkat_ber_sn
+  material
+  lisensi
+  jasa
+  layanan_berkala
+}
+
 Enum contract_requirement_requirement_type {
   lampiran_wajib
   syarat_serah_terima
   boleh_parsial
 }
 
+Enum procurement_request_sourcing_stage {
+  pra_kontrak
+  pasca_kontrak
+}
+
+Enum procurement_request_status {
+  draf
+  spph_terkirim
+  penawaran_masuk
+  negosiasi
+  po_terbit
+  batal
+}
+
+Enum procurement_item_evidence_kind {
+  perangkat_ber_sn
+  material
+  lisensi
+  jasa
+  layanan_berkala
+}
+
+Enum spph_status {
+  draf
+  terkirim
+  dibalas
+  tidak_dibalas
+  ditutup
+}
+
+Enum sph_direction {
+  masuk_dari_vendor
+  keluar_ke_pelanggan
+}
+
 Enum sph_item_charge_type {
   otc
   mrc
   otc_dan_mrc
+}
+
+Enum negotiation_status {
+  berjalan
+  disepakati
+  gagal
 }
 
 Enum bast_direction {
@@ -494,17 +742,70 @@ Enum bast_draft_status {
   rejected
 }
 
-Enum evidence_photo_photo_type {
-  item
-  serial_label
-  installation
-  screenshot
+Enum site_visit_activity_type {
+  pengadaan
+  instalasi
+  pemeliharaan
 }
 
-Enum evidence_photo_review_status {
-  pending
-  approved
-  rejected
+Enum evidence_unit_review_status {
+  menunggu
+  diterima
+  ditolak
+}
+
+Enum evidence_file_shot_type {
+  label_kardus
+  label_sn
+  kelengkapan
+  terpasang
+  proses_pasang
+  hasil_uji
+  lokasi_luas
+  bersama_pic
+  screenshot
+  laporan
+  dokumen
+}
+
+Enum evidence_file_review_status {
+  menunggu
+  diterima
+  ditolak
+}
+
+Enum evidence_rule_activity_type {
+  pengadaan
+  instalasi
+  pemeliharaan
+}
+
+Enum evidence_rule_evidence_kind {
+  perangkat_ber_sn
+  material
+  lisensi
+  jasa
+  layanan_berkala
+}
+
+Enum evidence_rule_shot_type {
+  label_kardus
+  label_sn
+  kelengkapan
+  terpasang
+  proses_pasang
+  hasil_uji
+  lokasi_luas
+  bersama_pic
+  screenshot
+  laporan
+  dokumen
+}
+
+Enum evidence_rule_scope {
+  unit
+  lokasi
+  periode
 }
 
 Enum extracted_field_system_status {
@@ -535,6 +836,14 @@ TableGroup kontrak {
   contract_payment_term
 }
 
+TableGroup pengadaan {
+  procurement_request
+  procurement_item
+  contract_procurement_allocation
+  spph
+  negotiation
+}
+
 TableGroup sph {
   sph
   sph_item
@@ -549,7 +858,10 @@ TableGroup bast {
 }
 
 TableGroup evidence {
-  evidence_photo
+  site_visit
+  evidence_unit
+  evidence_file
+  evidence_rule
 }
 
 TableGroup verifikasi {

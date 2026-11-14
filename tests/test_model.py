@@ -121,7 +121,9 @@ def test_terjemahan_judul_bolak_balik():
 # tabel usulan
 def test_tabel_usulan_tidak_dibuat_di_nocodb_maupun_schema_sql():
     usulan = {t.name for t in tables_with_status("ditunda")}
-    assert {"bast", "bast_draft", "evidence_photo"} <= usulan
+    assert {"bast", "bast_draft"} <= usulan
+    # 2026.11.1: tabel evidence & pengadaan sudah BERLAKU, tidak lagi usulan.
+    assert {"site_visit", "evidence_unit", "evidence_file", "spph"}.isdisjoint(usulan)
     assert usulan.isdisjoint(to_nocodb_fields()["tables"])
     sql, sql_usulan = generate_ddl(), generate_ddl_usulan()
     for n in usulan:
@@ -154,14 +156,12 @@ def test_keputusan_per_baris_ikut_dibaca_view_verifikasi():
 # kolom milik PM
 def test_payload_mesin_tidak_boleh_mengisi_kolom_pm():
     payload = {
-        "evidence_photo": [
+        "evidence_unit": [
             {
-                "odk_instance_id": "uuid:1",
-                "_contract_item_ref": "x",
-                "photo_type": "item",
-                "photo_url": "http://x/1.jpg",
-                "taken_at": "2026-01-02T10:53:00+07:00",
-                "review_status": "approved",
+                "_site_visit_ref": "uuid:1",
+                "odk_row_id": "uuid:1/unit[1]",
+                "component_label": "Switch 24 port",
+                "review_status": "diterima",
             }
         ]
     }
@@ -253,3 +253,51 @@ def test_payload_schema_json_standar_menerima_payload_mesin_dan_menolak_kolom_pm
     assert list(v.iter_errors(baik)) == []
     buruk = {"extracted_field": [{"_document_ref": "d", "field_path": "A", "system_status": "ok"}]}
     assert any("system_status" in str(e.path) for e in v.iter_errors(buruk))
+
+
+# companion-2026.11.1: pengadaan (RPA) dan evidence (Network) berlaku
+
+
+def test_tabel_pengadaan_dan_evidence_berlaku_dengan_pemilik_yang_benar():
+    pemilik = {t.name: t.owner for t in ALL_TABLES if t.status == "berlaku"}
+    assert pemilik["procurement_request"] == pemilik["spph"] == pemilik["negotiation"] == "rpa"
+    assert (
+        pemilik["site_visit"] == pemilik["evidence_file"] == pemilik["evidence_rule"] == "network"
+    )
+    assert pemilik["contract_procurement_allocation"] == "pm"
+    assert table("evidence_rule").written_by == "human"
+    assert table("contract_procurement_allocation").written_by == "human"
+
+
+def test_kolom_pencocokan_dan_review_evidence_milik_manusia():
+    """Proses ulang parser/ODK tidak boleh menimpa keputusan orang."""
+    assert "procurement_item_id" in table("sph_item").human_columns()
+    assert "evidence_kind" in table("contract_item").human_columns()
+    for n in ("evidence_unit", "evidence_file"):
+        assert {"review_status", "reviewed_by", "reviewed_at", "review_note"} <= set(
+            table(n).human_columns()
+        ), n
+
+
+def test_sph_punya_arah_dan_revisi():
+    sph = table("sph")
+    assert sph.column("direction").enum == ("masuk_dari_vendor", "keluar_ke_pelanggan")
+    assert sph.column("revision_no").default == "1"
+    assert sph.column("supersedes_sph_id").fk == "sph.id"
+    assert sph.column("spph_id").fk == "spph.id"
+
+
+def test_view_gerbang_bast_dan_evidence_ada_di_schema_sql():
+    sql = generate_ddl()
+    for v in ("kesiapan_bast", "kelengkapan_unit", "checklist_gabungan", "evidence_siap_lampiran"):
+        assert f"CREATE OR REPLACE VIEW {v} AS" in sql, v
+    assert "evidence_photo" not in sql and "evidence_photo" not in generate_ddl_usulan()
+    assert "WHEN drs.review_status IS DISTINCT FROM 'terverifikasi_pm'" in sql
+
+
+def test_satu_kiriman_odk_boleh_punya_banyak_berkas():
+    """ERD v1.1 membuat odk_submission_id UNIQUE per foto: foto kedua dari kiriman yang sama
+    ditolak. Di sini kiriman = site_visit (unik), berkas unik per (kiriman, nama lampiran)."""
+    assert table("site_visit").column("odk_instance_id").unique
+    assert not table("evidence_file").column("site_visit_id").unique
+    assert ("site_visit_id", "odk_attachment_name") in table("evidence_file").unique_together

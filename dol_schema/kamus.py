@@ -35,9 +35,16 @@ _DOMAIN_INTRO = {
     "kontrak": (
         "Kontrak/SPK pelanggan, sumber semua BoQ dan aturan serah terima (briefing hlm. 3 & 11)."
     ),
-    "sph": "Penawaran vendor yang lahir dari kebutuhan kontrak (rantai hulu).",
+    "pengadaan": (
+        "Rantai hulu milik RPA: permintaan barang (BoQ Permintaan) -> SPPH ke vendor -> "
+        "negosiasi -> PO di MyBhakti. Bisa berjalan sebelum kontrak terbit."
+    ),
+    "sph": "Penawaran vendor atas BoQ Permintaan; banding harga lewat ID BoQ Permintaan.",
     "bast": "Serah terima. BAST pelanggan dibaca dari kontrak; nomor & render oleh RPA.",
-    "evidence": "Foto bukti lapangan dari ODK Central (wilayah Network Engineer).",
+    "evidence": (
+        "Bukti lapangan dari ODK Central (wilayah Network Engineer): kunjungan -> unit -> "
+        "berkas; aturan foto sebagai data (Aturan Evidence). View kesiapan_bast menjadi gerbang."
+    ),
     "verifikasi": "Nilai yang dibaca sistem beserta buktinya, dan keputusan PM per field.",
     "audit": "Jejak teknis pemrosesan. Hanya ada di PostgreSQL, tidak tampil di NocoDB.",
 }

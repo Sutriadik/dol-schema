@@ -1,6 +1,6 @@
 # Kamus Data Delivery Ops Layer
 
-Versi skema **companion-2026.10.7**. Dibangkitkan dari `dol_schema/model.py`, jadi jangan diedit tangan; ubah model lalu jalankan `python -m dol_schema --emit`.
+Versi skema **companion-2026.11.1**. Dibangkitkan dari `dol_schema/model.py`, jadi jangan diedit tangan; ubah model lalu jalankan `python -m dol_schema --emit`.
 
 Setiap tabel punya dua nama: **judul** berbahasa Indonesia (yang tampil di NocoDB) dan
 **nama teknis** (dipakai kode, SQL, dan n8n). Setiap tabel juga punya kolom `id`,
@@ -19,19 +19,27 @@ Data master klien, vendor, proyek, dan PO **tidak** ada di sini. Sumbernya MyBha
 | **Rincian Kontrak** | `contract_item` | berlaku | AI Engineer | sistem | ya |
 | **Syarat Kontrak** | `contract_requirement` | berlaku | AI Engineer | sistem | ya |
 | **Ketentuan Pembayaran** | `contract_payment_term` | berlaku | AI Engineer | sistem | ya |
+| **Permintaan Pengadaan** | `procurement_request` | berlaku | RPA Engineer | sistem | ya |
+| **BoQ Permintaan** | `procurement_item` | berlaku | RPA Engineer | sistem | ya |
+| **Alokasi Kontrak Permintaan** | `contract_procurement_allocation` | berlaku | PM | PM | ya |
+| **SPPH** | `spph` | berlaku | RPA Engineer | sistem | ya |
 | **SPH Vendor** | `sph` | berlaku | AI Engineer | sistem | ya |
 | **Rincian SPH** | `sph_item` | berlaku | AI Engineer | sistem | ya |
+| **Negosiasi** | `negotiation` | berlaku | RPA Engineer | sistem | ya |
 | **BAST** | `bast` | ditunda | AI Engineer | sistem | tidak |
 | **Pihak BAST** | `bast_party` | ditunda | AI Engineer | sistem | tidak |
 | **Rincian BAST** | `bast_item` | ditunda | AI Engineer | sistem | tidak |
 | **Kondisi BAST** | `bast_condition` | ditunda | AI Engineer | sistem | tidak |
 | **Draf BAST** | `bast_draft` | ditunda | RPA Engineer | sistem | tidak |
-| **Foto Evidence** | `evidence_photo` | ditunda | Network Engineer | sistem | tidak |
+| **Kunjungan Lapangan** | `site_visit` | berlaku | Network Engineer | sistem | ya |
+| **Unit Evidence** | `evidence_unit` | berlaku | Network Engineer | sistem | ya |
+| **Berkas Evidence** | `evidence_file` | berlaku | Network Engineer | sistem | ya |
+| **Aturan Evidence** | `evidence_rule` | berlaku | Network Engineer | PM | ya |
 | **Hasil Ekstraksi** | `extracted_field` | berlaku | AI Engineer | sistem | ya |
 | **Keputusan PM** | `field_review` | berlaku | PM | PM | ya |
 | **Riwayat Pemrosesan** | `extraction_run` | berlaku | AI Engineer | sistem | tidak |
 
-Urutan pengisian tabel yang berlaku (induk dulu): Dokumen → Kontrak → Pihak Kontrak → Rincian Kontrak → Syarat Kontrak → Ketentuan Pembayaran → SPH Vendor → Rincian SPH → Hasil Ekstraksi → Keputusan PM → Riwayat Pemrosesan
+Urutan pengisian tabel yang berlaku (induk dulu): Dokumen → Kontrak → Pihak Kontrak → Rincian Kontrak → Syarat Kontrak → Ketentuan Pembayaran → Permintaan Pengadaan → BoQ Permintaan → Alokasi Kontrak Permintaan → SPPH → SPH Vendor → Rincian SPH → Negosiasi → Kunjungan Lapangan → Unit Evidence → Berkas Evidence → Aturan Evidence → Hasil Ekstraksi → Keputusan PM → Riwayat Pemrosesan
 
 ## Cara PM memakai tabel ini di NocoDB
 
@@ -75,7 +83,7 @@ Setiap berkas yang masuk, apa pun jenisnya.
 | Judul (NocoDB) | Nama teknis | Tipe | Wajib | Diisi | Keterangan |
 |---|---|---|---|---|---|
 | **Sidik Berkas** | `content_hash` | teks | ya | sistem | unik. sha256 isi berkas -- kunci anti-dobel; berkas yang sama diproses ulang memperbarui baris yang sama |
-| **Jenis Dokumen** | `doc_type` | teks | ya | sistem | Pilihan: `kontrak`, `sph`, `bast`. |
+| **Jenis Dokumen** | `doc_type` | teks | ya | sistem | Pilihan: `kontrak`, `sph`, `bast`, `spph`, `ba_nego`. |
 | **Nama Berkas** | `source_filename` | teks | ya | sistem |  |
 | **Jumlah Halaman** | `page_count` | angka bulat |  | sistem |  |
 | **Isi Dokumen** | `markdown` | teks |  | sistem | teks hasil pembacaan sistem, agar PM bisa membaca tanpa membuka PDF. Bagian yang rusak OCR bisa sudah dipoles mesin: PDF asli tetap acuan |
@@ -153,7 +161,7 @@ BoQ kontrak = kewajiban ke pelanggan (hlm. 7). Sumber tunggal rincian pekerjaan 
 
 - **Status:** berlaku
 - **Pemilik:** AI Engineer
-- **Diisi oleh:** sistem
+- **Diisi oleh:** sistem; kolom milik PM: Jenis Bukti
 - **Tampil di NocoDB:** ya, judul baris = **Uraian**
 - **Kunci anti-dobel:** ID Kontrak + No Urut
 - **Induk:** Kontrak
@@ -172,6 +180,7 @@ BoQ kontrak = kewajiban ke pelanggan (hlm. 7). Sumber tunggal rincian pekerjaan 
 | **Jumlah Harga** | `line_total` | angka |  | sistem |  |
 | **Jenis Biaya** | `charge_type` | teks |  | sistem | dari judul kolom tabel tempat harganya tertulis, bukan tebakan. mrc = Harga Satuan adalah harga PER BULAN, jadi Jumlah Harga biasanya harga x volume x periode. Kosong bila tabel tidak menyebut OTC/MRC atau judulnya tidak jelas Pilihan: `otc`, `mrc`, `otc_dan_mrc`. |
 | **Keterangan** | `remarks` | teks |  | sistem |  |
+| **Jenis Bukti** | `evidence_kind` | teks |  | PM | diputuskan PM bersama Network: menentukan foto apa yang wajib (Aturan Evidence). Parser tidak mengisinya Pilihan: `perangkat_ber_sn`, `material`, `lisensi`, `jasa`, `layanan_berkala`. |
 
 ### Syarat Kontrak (`contract_requirement`)
 
@@ -216,32 +225,160 @@ Termin dan syarat pembayaran kontrak. BAST sering per termin (WORKSHOP_SKEMA: ko
 | **Halaman** | `evidence_page` | angka bulat |  | sistem | halaman tempat ketentuan ini ditemukan |
 | **Kutipan Dokumen** | `evidence_quote` | teks |  | sistem |  |
 
+### Kelompok: pengadaan
+
+Rantai hulu milik RPA: permintaan barang (BoQ Permintaan) -> SPPH ke vendor -> negosiasi -> PO di MyBhakti. Bisa berjalan sebelum kontrak terbit.
+
+### Permintaan Pengadaan (`procurement_request`)
+
+Satu paket kebutuhan barang/jasa yang dimintakan penawaran ke vendor. Lahir dari BoQ kontrak (pasca kontrak) atau dari estimasi tender (pra kontrak).
+
+- **Status:** berlaku
+- **Pemilik:** RPA Engineer
+- **Diisi oleh:** sistem
+- **Tampil di NocoDB:** ya, judul baris = **Nomor Permintaan**
+- **Kunci anti-dobel:** Nomor Permintaan
+- **Induk:** Kontrak
+
+| Judul (NocoDB) | Nama teknis | Tipe | Wajib | Diisi | Keterangan |
+|---|---|---|---|---|---|
+| **Nomor Permintaan** | `request_number` | teks | ya | sistem | unik. dari numbering service (dol-numbering); kunci anti-dobel |
+| **Rujukan Proyek MyBhakti** | `mybhakti_project_ref` | teks | ya | sistem | poros konteks: pengadaan bisa ada sebelum kontrak terbit |
+| **ID Kontrak** | `contract_id` | angka bulat |  | sistem | → Kontrak. kosong pada tahap pra-kontrak; diisi n8n/PM setelah kontrak terbit |
+| **Judul Permintaan** | `title` | teks | ya | sistem |  |
+| **Tahap** | `sourcing_stage` | teks | ya | sistem | Pilihan: `pra_kontrak`, `pasca_kontrak`. |
+| **Status** | `status` | teks | ya | sistem | digerakkan n8n; satu-satunya pengubah status Pilihan: `draf`, `spph_terkirim`, `penawaran_masuk`, `negosiasi`, `po_terbit`, `batal`. |
+| **Diminta Oleh** | `requested_by` | teks |  | sistem |  |
+| **Rujukan PO MyBhakti** | `mybhakti_po_ref` | teks |  | sistem | diisi n8n setelah PO terbit |
+
+### BoQ Permintaan (`procurement_item`)
+
+Barang yang DIBELI (hlm. 7), dipisah dari Rincian Kontrak (barang yang dijual). Isi SPPH dan acuan banding harga.
+
+- **Status:** berlaku
+- **Pemilik:** RPA Engineer
+- **Diisi oleh:** sistem; kolom milik PM: Jenis Bukti
+- **Tampil di NocoDB:** ya, judul baris = **Nama Barang atau Jasa**
+- **Kunci anti-dobel:** ID Permintaan + No Urut
+- **Induk:** Permintaan Pengadaan
+
+| Judul (NocoDB) | Nama teknis | Tipe | Wajib | Diisi | Keterangan |
+|---|---|---|---|---|---|
+| **ID Permintaan** | `procurement_request_id` | angka bulat | ya | sistem | → Permintaan Pengadaan. |
+| **No Urut** | `line_no` | angka bulat | ya | sistem |  |
+| **Nama Barang atau Jasa** | `item_name` | teks | ya | sistem |  |
+| **Spesifikasi** | `specification` | teks |  | sistem |  |
+| **Volume** | `quantity` | angka |  | sistem |  |
+| **Satuan** | `unit` | teks |  | sistem |  |
+| **HPS Satuan** | `budget_unit_price` | angka |  | sistem | harga perkiraan sendiri per satuan; pembanding penawaran vendor |
+| **Jenis Bukti** | `evidence_kind` | teks |  | PM | diputuskan PM bersama Network; menentukan Aturan Evidence saat barang diterima Pilihan: `perangkat_ber_sn`, `material`, `lisensi`, `jasa`, `layanan_berkala`. |
+
+### Alokasi Kontrak Permintaan (`contract_procurement_allocation`)
+
+Rekonsiliasi BoQ: barang beli mana yang memenuhi baris kontrak mana, berapa volume. Satu baris kontrak '1 Paket' bisa dipenuhi 5 jenis barang beli (temuan BAST A). Ditautkan PM; mesin hanya membaca.
+
+- **Status:** berlaku
+- **Pemilik:** PM
+- **Diisi oleh:** PM (manusia)
+- **Tampil di NocoDB:** ya, judul baris = **Volume Dialokasikan**
+- **Kunci anti-dobel:** ID Rincian Kontrak + ID BoQ Permintaan
+- **Induk:** Rincian Kontrak, BoQ Permintaan
+
+| Judul (NocoDB) | Nama teknis | Tipe | Wajib | Diisi | Keterangan |
+|---|---|---|---|---|---|
+| **ID Rincian Kontrak** | `contract_item_id` | angka bulat | ya | PM | → Rincian Kontrak. |
+| **ID BoQ Permintaan** | `procurement_item_id` | angka bulat | ya | PM | → BoQ Permintaan. |
+| **Volume Dialokasikan** | `allocated_quantity` | angka | ya | PM |  |
+| **Ditautkan Oleh** | `linked_by` | teks |  | PM |  |
+| **Catatan** | `note` | teks |  | PM |  |
+
+### SPPH (`spph`)
+
+Surat Permintaan Penawaran Harga ke SATU vendor. Isi redaksinya dicek PM sebelum dikirim (Disetujui Oleh); setelah terkirim tidak diubah, revisi = SPPH baru.
+
+- **Status:** berlaku
+- **Pemilik:** RPA Engineer
+- **Diisi oleh:** sistem; kolom milik PM: Disetujui Oleh, Waktu Disetujui
+- **Tampil di NocoDB:** ya, judul baris = **Nomor SPPH**
+- **Kunci anti-dobel:** Nomor SPPH
+- **Induk:** Dokumen, Permintaan Pengadaan
+
+| Judul (NocoDB) | Nama teknis | Tipe | Wajib | Diisi | Keterangan |
+|---|---|---|---|---|---|
+| **Nomor SPPH** | `spph_number` | teks | ya | sistem | unik. dari numbering service; satu surat = satu vendor = satu nomor (template E) |
+| **ID Permintaan** | `procurement_request_id` | angka bulat | ya | sistem | → Permintaan Pengadaan. |
+| **ID Dokumen** | `document_id` | angka bulat |  | sistem | → Dokumen. PDF SPPH hasil render, didaftarkan sebagai dokumen (doc_type spph) agar isi yang terkirim bisa direkonstruksi; snapshot, bukan tautan ke data hidup |
+| **Rujukan Vendor MyBhakti** | `mybhakti_vendor_ref` | teks |  | sistem | diisi n8n |
+| **Nama Vendor** | `vendor_name` | teks | ya | sistem |  |
+| **Email Vendor** | `vendor_email` | teks | ya | sistem |  |
+| **Tanggal Surat** | `issue_date` | tanggal | ya | sistem |  |
+| **Batas Balasan** | `response_deadline` | tanggal |  | sistem |  |
+| **ID Thread Email** | `email_thread_id` | teks |  | sistem | unik. Gmail threadId pengiriman; balasan di thread ini = calon SPH untuk SPPH ini. Thread hanya PETUNJUK relasi: n8n tetap mencocokkan vendor & nomor SPPH dirujuk |
+| **ID Pesan Email** | `email_message_id` | teks |  | sistem |  |
+| **Waktu Kirim** | `sent_at` | tanggal & jam |  | sistem |  |
+| **Status** | `status` | teks | ya | sistem | Pilihan: `draf`, `terkirim`, `dibalas`, `tidak_dibalas`, `ditutup`. |
+| **Disetujui Oleh** | `approved_by` | teks |  | PM |  |
+| **Waktu Disetujui** | `approved_at` | tanggal & jam |  | PM |  |
+
+### Negosiasi (`negotiation`)
+
+Satu ronde negosiasi atas satu penawaran. Hasilnya biasanya SPH revisi (baris sph baru dengan revision_no + 1) lalu PO di MyBhakti.
+
+- **Status:** berlaku
+- **Pemilik:** RPA Engineer
+- **Diisi oleh:** sistem; kolom milik PM: Diputuskan Oleh, Waktu Diputuskan, Catatan Keputusan
+- **Tampil di NocoDB:** ya, judul baris = **Nomor BA Nego**
+- **Kunci anti-dobel:** ID SPH + Ronde
+- **Induk:** Dokumen, SPH Vendor
+
+| Judul (NocoDB) | Nama teknis | Tipe | Wajib | Diisi | Keterangan |
+|---|---|---|---|---|---|
+| **ID SPH** | `sph_id` | angka bulat | ya | sistem | → SPH Vendor. |
+| **Ronde** | `round_no` | angka bulat | ya | sistem |  |
+| **ID Dokumen** | `document_id` | angka bulat |  | sistem | → Dokumen. BA Negosiasi (doc_type ba_nego) bila ada |
+| **Nomor BA Nego** | `ba_nego_number` | teks |  | sistem | unik. |
+| **Tanggal Negosiasi** | `negotiation_date` | tanggal |  | sistem |  |
+| **Nilai Awal** | `initial_total` | angka |  | sistem |  |
+| **Nilai Disepakati** | `agreed_total` | angka |  | sistem |  |
+| **Ketentuan Disepakati** | `agreed_terms` | teks |  | sistem |  |
+| **Status** | `status` | teks | ya | sistem | Pilihan: `berjalan`, `disepakati`, `gagal`. |
+| **Diputuskan Oleh** | `decided_by` | teks |  | PM |  |
+| **Waktu Diputuskan** | `decided_at` | tanggal & jam |  | PM |  |
+| **Catatan Keputusan** | `decision_note` | teks |  | PM |  |
+
 ### Kelompok: sph
 
-Penawaran vendor yang lahir dari kebutuhan kontrak (rantai hulu).
+Penawaran vendor atas BoQ Permintaan; banding harga lewat ID BoQ Permintaan.
 
 ### SPH Vendor (`sph`)
 
-Surat penawaran harga dari vendor (rantai hulu) -- lahir dari kebutuhan kontrak.
+Surat penawaran harga (rantai hulu). Satu baris per dokumen; revisi vendor adalah baris baru yang menunjuk pendahulunya.
 
 - **Status:** berlaku
 - **Pemilik:** AI Engineer
 - **Diisi oleh:** sistem
 - **Tampil di NocoDB:** ya, judul baris = **Nomor SPH**
 - **Kunci anti-dobel:** ID Dokumen
-- **Induk:** Dokumen
+- **Induk:** Dokumen, SPH Vendor, SPPH
 
 | Judul (NocoDB) | Nama teknis | Tipe | Wajib | Diisi | Keterangan |
 |---|---|---|---|---|---|
 | **ID Dokumen** | `document_id` | angka bulat | ya | sistem | unik. → Dokumen. |
 | **Rujukan Proyek MyBhakti** | `mybhakti_project_ref` | teks |  | sistem | diisi n8n |
 | **Rujukan Vendor MyBhakti** | `mybhakti_vendor_ref` | teks |  | sistem | diisi n8n |
+| **ID SPPH** | `spph_id` | angka bulat |  | sistem | → SPPH. diisi n8n dari thread email balasan; kosong bila SPH datang tanpa SPPH |
+| **Nomor SPPH Dirujuk** | `spph_number_ref_text` | teks |  | sistem | dibaca parser dari kalimat 'Merujuk Surat Permintaan ... Nomor ...'. Bila berbeda dari SPPH yang ditautkan n8n -> tanda untuk PM |
+| **Arah** | `direction` | teks |  | sistem | masuk_dari_vendor = penawaran ke BUT (bahan banding harga); keluar_ke_pelanggan = SPH terbitan BUT sendiri. Parser menandai bila penerbitnya BUT; n8n menimpa bila tahu lebih pasti Pilihan: `masuk_dari_vendor`, `keluar_ke_pelanggan`. |
+| **Revisi Ke** | `revision_no` | angka bulat | ya | sistem | 1 = penawaran pertama; naik tiap vendor mengirim revisi (setelah negosiasi) |
+| **Menggantikan SPH** | `supersedes_sph_id` | angka bulat |  | sistem | → SPH Vendor. SPH revisi menunjuk penawaran sebelumnya; diisi n8n |
 | **Nomor SPH** | `sph_number` | teks |  | sistem |  |
 | **Tanggal SPH Tertulis** | `sph_date_text` | teks |  | sistem |  |
 | **Tanggal SPH** | `sph_date` | tanggal |  | sistem |  |
 | **Perihal** | `project_name` | teks |  | sistem | perihal / nama pekerjaan yang ditawarkan |
 | **Ditujukan Kepada** | `client_name` | teks |  | sistem | instansi yang dituju surat |
 | **Nama Vendor** | `vendor_name` | teks |  | sistem | penerbit SPH seperti tertulis |
+| **Alamat Vendor** | `vendor_address_text` | teks |  | sistem | dari kop surat, apa adanya |
+| **Kontak Vendor** | `vendor_contact_text` | teks |  | sistem | telepon/email dari kop surat |
 | **Subtotal** | `subtotal_value` | angka |  | sistem |  |
 | **Persentase PPN** | `vat_percentage` | teks |  | sistem | apa adanya di dokumen |
 | **Nilai PPN** | `vat_value` | angka |  | sistem |  |
@@ -252,14 +389,14 @@ Surat penawaran harga dari vendor (rantai hulu) -- lahir dari kebutuhan kontrak.
 
 ### Rincian SPH (`sph_item`)
 
-Baris penawaran vendor. Relasi ke barang yang dibeli (procurement item) untuk tabel banding harga dirancang di Bulan 5 -- belum ada di sini.
+Baris penawaran vendor. Banding harga = Rincian SPH dari beberapa vendor yang menunjuk BoQ Permintaan yang sama.
 
 - **Status:** berlaku
 - **Pemilik:** AI Engineer
-- **Diisi oleh:** sistem
+- **Diisi oleh:** sistem; kolom milik PM: ID BoQ Permintaan
 - **Tampil di NocoDB:** ya, judul baris = **Uraian**
 - **Kunci anti-dobel:** ID SPH + No Urut
-- **Induk:** SPH Vendor
+- **Induk:** BoQ Permintaan, SPH Vendor
 
 | Judul (NocoDB) | Nama teknis | Tipe | Wajib | Diisi | Keterangan |
 |---|---|---|---|---|---|
@@ -277,6 +414,123 @@ Baris penawaran vendor. Relasi ke barang yang dibeli (procurement item) untuk ta
 | **Jumlah Harga** | `line_total` | angka |  | sistem |  |
 | **Jenis Biaya** | `charge_type` | teks |  | sistem | dari judul kolom tabel tempat harganya tertulis, bukan tebakan. mrc = Harga Satuan adalah harga PER BULAN, jadi Jumlah Harga biasanya harga x volume x periode. Kosong bila tabel tidak menyebut OTC/MRC atau judulnya tidak jelas Pilihan: `otc`, `mrc`, `otc_dan_mrc`. |
 | **Keterangan** | `remarks` | teks |  | sistem |  |
+| **ID BoQ Permintaan** | `procurement_item_id` | angka bulat |  | PM | → BoQ Permintaan. barang permintaan yang ditawar baris ini; dasar tabel banding harga antar-vendor. Dicocokkan PM (nama item vendor jarang sama dengan nama permintaan); proses ulang parser tidak menyentuhnya |
+
+### Kelompok: evidence
+
+Bukti lapangan dari ODK Central (wilayah Network Engineer): kunjungan -> unit -> berkas; aturan foto sebagai data (Aturan Evidence). View kesiapan_bast menjadi gerbang.
+
+### Kunjungan Lapangan (`site_visit`)
+
+Satu kiriman ODK = satu lokasi per kunjungan. Induk semua unit dan berkas bukti.
+
+- **Status:** berlaku
+- **Pemilik:** Network Engineer
+- **Diisi oleh:** sistem
+- **Tampil di NocoDB:** ya, judul baris = **Nama Lokasi**
+- **Kunci anti-dobel:** ID Kiriman ODK
+- **Induk:** Kontrak
+
+| Judul (NocoDB) | Nama teknis | Tipe | Wajib | Diisi | Keterangan |
+|---|---|---|---|---|---|
+| **ID Kiriman ODK** | `odk_instance_id` | teks | ya | sistem | unik. instanceID kiriman ODK Central; sinkron ulang memperbarui baris yang sama |
+| **Rujukan Proyek MyBhakti** | `mybhakti_project_ref` | teks | ya | sistem | dipilih teknisi dari daftar (Entity ODK yang diunggah n8n), bukan diketik |
+| **ID Kontrak** | `contract_id` | angka bulat |  | sistem | → Kontrak. kosong bila kontrak belum ada (pengadaan pra-kontrak) |
+| **Jenis Kegiatan** | `activity_type` | teks | ya | sistem | Pilihan: `pengadaan`, `instalasi`, `pemeliharaan`. |
+| **Nama Lokasi** | `site_name` | teks |  | sistem | BAST B mengelompokkan bukti per OPD |
+| **Lintang** | `gps_lat` | koordinat GPS |  | sistem | geopoint ODK saat kirim, bukan stempel foto |
+| **Bujur** | `gps_lon` | koordinat GPS |  | sistem |  |
+| **Akurasi GPS Meter** | `gps_accuracy_m` | angka |  | sistem |  |
+| **Waktu Kunjungan** | `visited_at` | tanggal & jam | ya | sistem |  |
+| **Teknisi** | `technician_name` | teks |  | sistem |  |
+| **PIC Lokasi** | `pic_name` | teks |  | sistem |  |
+| **TTD Teknisi** | `technician_signature_url` | teks |  | sistem |  |
+| **TTD PIC** | `pic_signature_url` | teks |  | sistem |  |
+| **ID Formulir ODK** | `odk_form_id` | teks |  | sistem |  |
+| **Versi Formulir ODK** | `odk_form_version` | teks |  | sistem | versi XLSForm saat kiriman dibuat; aturan evidence yang berlaku saat itu |
+| **Catatan Cek Otomatis** | `auto_check_notes` | teks |  | sistem |  |
+
+### Unit Evidence (`evidence_unit`)
+
+Satu unit yang dibuktikan: satu perangkat, satu roll, satu lisensi, satu periode. Verifikasi PM per unit, bukan per foto.
+
+- **Status:** berlaku
+- **Pemilik:** Network Engineer
+- **Diisi oleh:** sistem; kolom milik PM: Status Review, Diperiksa Oleh, Waktu Diperiksa, Catatan Review
+- **Tampil di NocoDB:** ya, judul baris = **Komponen**
+- **Kunci anti-dobel:** ID Baris ODK
+- **Induk:** Rincian Kontrak, BoQ Permintaan, Kunjungan Lapangan
+
+| Judul (NocoDB) | Nama teknis | Tipe | Wajib | Diisi | Keterangan |
+|---|---|---|---|---|---|
+| **ID Kunjungan** | `site_visit_id` | angka bulat | ya | sistem | → Kunjungan Lapangan. |
+| **ID Baris ODK** | `odk_row_id` | teks | ya | sistem | unik. id baris repeat-group di ODK; kunci anti-dobel |
+| **ID BoQ Permintaan** | `procurement_item_id` | angka bulat |  | sistem | → BoQ Permintaan. barang yang diterima (BAST vendor) |
+| **ID Rincian Kontrak** | `contract_item_id` | angka bulat |  | sistem | → Rincian Kontrak. baris kontrak yang dibuktikan (BAST pelanggan); minimal satu dari dua rujukan terisi, kecuali jasa tanpa BoQ |
+| **Komponen** | `component_label` | teks |  | sistem | mis. 'Switch 24 port' |
+| **Nomor Seri** | `serial_number` | teks |  | sistem | hasil scan barcode di ODK, bukan ketikan; diperiksa unik lintas proyek |
+| **Alamat MAC** | `mac_address` | teks |  | sistem |  |
+| **Merek Model** | `brand_model` | teks |  | sistem |  |
+| **Periode Layanan** | `service_period` | teks |  | sistem | untuk layanan berkala, mis. '2026-03' |
+| **Catatan Cek Otomatis** | `auto_check_notes` | teks |  | sistem |  |
+| **Status Review** | `review_status` | teks | ya | PM | ditolak = teknisi harus mengulang; alasannya di Catatan Review Pilihan: `menunggu`, `diterima`, `ditolak`. |
+| **Diperiksa Oleh** | `reviewed_by` | teks |  | PM |  |
+| **Waktu Diperiksa** | `reviewed_at` | tanggal & jam |  | PM |  |
+| **Catatan Review** | `review_note` | teks |  | PM |  |
+
+### Berkas Evidence (`evidence_file`)
+
+Satu foto atau dokumen dari lapangan. Lampiran wajib kontrak yang berupa dokumen (laporan bulanan, BA uji terima) masuk ke sini dengan Jenis Berkas dokumen/laporan.
+
+- **Status:** berlaku
+- **Pemilik:** Network Engineer
+- **Diisi oleh:** sistem; kolom milik PM: Status Review, Diperiksa Oleh, Waktu Diperiksa, Catatan Review
+- **Tampil di NocoDB:** ya, judul baris = **Nama Lampiran ODK**
+- **Kunci anti-dobel:** ID Kunjungan + Nama Lampiran ODK
+- **Induk:** Syarat Kontrak, Unit Evidence, Kunjungan Lapangan
+
+| Judul (NocoDB) | Nama teknis | Tipe | Wajib | Diisi | Keterangan |
+|---|---|---|---|---|---|
+| **ID Kunjungan** | `site_visit_id` | angka bulat | ya | sistem | → Kunjungan Lapangan. |
+| **ID Unit Evidence** | `evidence_unit_id` | angka bulat |  | sistem | → Unit Evidence. kosong untuk foto kegiatan per lokasi (jasa instalasi) |
+| **ID Syarat Kontrak** | `requirement_id` | angka bulat |  | sistem | → Syarat Kontrak. lampiran wajib kontrak yang dipenuhi berkas ini (BA uji terima, surat jalan) |
+| **Nama Lampiran ODK** | `odk_attachment_name` | teks | ya | sistem | kunci anti-dobel bersama ID Kunjungan |
+| **Jenis Berkas** | `shot_type` | teks | ya | sistem | Pilihan: `label_kardus`, `label_sn`, `kelengkapan`, `terpasang`, `proses_pasang`, `hasil_uji`, `lokasi_luas`, `bersama_pic`, `screenshot`, `laporan`, `dokumen`. |
+| **Tautan Berkas** | `file_url` | teks | ya | sistem | object storage (S3/MinIO/Drive), bukan lampiran NocoDB; URL tidak publik |
+| **Sidik Berkas** | `file_sha256` | teks |  | sistem | berkas yang sama di dua unit terlihat |
+| **Tipe Berkas** | `mime_type` | teks |  | sistem |  |
+| **Ukuran Byte** | `file_size_bytes` | angka bulat |  | sistem |  |
+| **Waktu Ambil** | `taken_at` | tanggal & jam |  | sistem | EXIF bila ada, else waktu kirim |
+| **Lintang EXIF** | `exif_lat` | koordinat GPS |  | sistem | sering kosong: aplikasi pesan membuang EXIF |
+| **Bujur EXIF** | `exif_lon` | koordinat GPS |  | sistem |  |
+| **SN Terbaca dari Foto** | `decoded_sn` | teks |  | sistem | hasil decode barcode, dibandingkan dengan Nomor Seri unit (deterministik) |
+| **Skor Ketajaman** | `sharpness_score` | angka |  | sistem | variance of Laplacian; rendah = calon buram, PM yang memutuskan |
+| **Catatan Cek Otomatis** | `auto_check_notes` | teks |  | sistem |  |
+| **Status Review** | `review_status` | teks | ya | PM | ditolak = teknisi harus mengulang; alasannya di Catatan Review Pilihan: `menunggu`, `diterima`, `ditolak`. |
+| **Diperiksa Oleh** | `reviewed_by` | teks |  | PM |  |
+| **Waktu Diperiksa** | `reviewed_at` | tanggal & jam |  | PM |  |
+| **Catatan Review** | `review_note` | teks |  | PM |  |
+
+### Aturan Evidence (`evidence_rule`)
+
+Foto apa yang wajib, berapa, per apa -- sebagai DATA yang dirawat Network Engineer. Dipakai n8n/compiler untuk cek kelengkapan dan oleh XLSForm sebagai pilihan.
+
+- **Status:** berlaku
+- **Pemilik:** Network Engineer
+- **Diisi oleh:** PM (manusia)
+- **Tampil di NocoDB:** ya, judul baris = **Jenis Berkas**
+- **Kunci anti-dobel:** Jenis Kegiatan + Jenis Bukti + Jenis Berkas
+- **Induk:** -
+
+| Judul (NocoDB) | Nama teknis | Tipe | Wajib | Diisi | Keterangan |
+|---|---|---|---|---|---|
+| **Jenis Kegiatan** | `activity_type` | teks | ya | PM | Pilihan: `pengadaan`, `instalasi`, `pemeliharaan`. |
+| **Jenis Bukti** | `evidence_kind` | teks |  | PM | kosong = aturan per lokasi yang berlaku untuk semua jenis barang Pilihan: `perangkat_ber_sn`, `material`, `lisensi`, `jasa`, `layanan_berkala`. |
+| **Jenis Berkas** | `shot_type` | teks | ya | PM | Pilihan: `label_kardus`, `label_sn`, `kelengkapan`, `terpasang`, `proses_pasang`, `hasil_uji`, `lokasi_luas`, `bersama_pic`, `screenshot`, `laporan`, `dokumen`. |
+| **Berlaku Per** | `scope` | teks | ya | PM | Pilihan: `unit`, `lokasi`, `periode`. |
+| **Jumlah Minimal** | `min_count` | angka bulat | ya | PM |  |
+| **Panduan** | `guidance` | teks |  | PM | kalimat untuk teknisi di formulir ODK |
+| **Aktif** | `active` | angka bulat | ya | PM |  |
 
 ### Kelompok: verifikasi
 
@@ -496,36 +750,3 @@ DITUNDA: dirancang bersama RPA (nomor & render) dan Network Engineer (lampiran) 
 | **ID BAST Tercetak** | `generated_bast_id` | angka bulat |  | sistem | → BAST. |
 | **Disetujui Oleh** | `approved_by` | teks |  | PM |  |
 | **Waktu Disetujui** | `approved_at` | tanggal & jam |  | PM |  |
-
-### Kelompok: evidence
-
-Foto bukti lapangan dari ODK Central (wilayah Network Engineer).
-
-### Foto Evidence (`evidence_photo`)
-
-DITUNDA: usulan untuk disepakati dengan Network Engineer (dol-odk & dol-bast-compiler, hlm. 15). Lampiran wajib kontrak sering berupa DOKUMEN (BA uji terima, surat jalan), bukan foto -- bentuk tabel bukti perlu dibahas bersama.
-
-- **Status:** ditunda
-- **Pemilik:** Network Engineer
-- **Diisi oleh:** sistem; kolom milik PM: Status Review, Diperiksa Oleh, Waktu Diperiksa, Catatan Review
-- **Tampil di NocoDB:** belum (tabel usulan)
-- **Kunci anti-dobel:** ID Kiriman ODK
-- **Induk:** Rincian Kontrak, Syarat Kontrak
-
-| Judul (NocoDB) | Nama teknis | Tipe | Wajib | Diisi | Keterangan |
-|---|---|---|---|---|---|
-| **ID Kiriman ODK** | `odk_instance_id` | teks | ya | sistem | unik. sinkron ulang = pembaruan, bukan baris kembar |
-| **ID Rincian Kontrak** | `contract_item_id` | angka bulat | ya | sistem | → Rincian Kontrak. |
-| **ID Syarat Kontrak** | `requirement_id` | angka bulat |  | sistem | → Syarat Kontrak. |
-| **Komponen** | `component_label` | teks |  | sistem | mis. '4 Unit Switch' |
-| **Jenis Foto** | `photo_type` | teks | ya | sistem | Pilihan: `item`, `serial_label`, `installation`, `screenshot`. |
-| **Nomor Seri** | `serial_number` | teks |  | sistem |  |
-| **Tautan Foto** | `photo_url` | teks | ya | sistem |  |
-| **Waktu Foto** | `taken_at` | tanggal & jam | ya | sistem |  |
-| **Lintang** | `gps_lat` | koordinat GPS |  | sistem |  |
-| **Bujur** | `gps_lon` | koordinat GPS |  | sistem |  |
-| **Catatan Cek Otomatis** | `auto_check_notes` | teks |  | sistem |  |
-| **Status Review** | `review_status` | teks | ya | PM | Pilihan: `pending`, `approved`, `rejected`. |
-| **Diperiksa Oleh** | `reviewed_by` | teks |  | PM |  |
-| **Waktu Diperiksa** | `reviewed_at` | tanggal & jam |  | PM |  |
-| **Catatan Review** | `review_note` | teks |  | PM |  |

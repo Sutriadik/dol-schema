@@ -1,5 +1,5 @@
 {
-  "schema_version": "companion-2026.10.7",
+  "schema_version": "companion-2026.11.1",
   "insert_order": [
     "document",
     "contract",
@@ -7,8 +7,17 @@
     "contract_item",
     "contract_requirement",
     "contract_payment_term",
+    "procurement_request",
+    "procurement_item",
+    "contract_procurement_allocation",
+    "spph",
     "sph",
     "sph_item",
+    "negotiation",
+    "site_visit",
+    "evidence_unit",
+    "evidence_file",
+    "evidence_rule",
     "extracted_field",
     "field_review",
     "extraction_run"
@@ -59,7 +68,9 @@
           "enum": [
             "kontrak",
             "sph",
-            "bast"
+            "bast",
+            "spph",
+            "ba_nego"
           ]
         },
         {
@@ -508,7 +519,9 @@
           "on_delete": "CASCADE"
         }
       ],
-      "human_columns": [],
+      "human_columns": [
+        "evidence_kind"
+      ],
       "columns": [
         {
           "name": "contract_id",
@@ -607,6 +620,22 @@
           "type": "text",
           "nocodb_type": "LongText",
           "required": false
+        },
+        {
+          "name": "evidence_kind",
+          "label": "Jenis Bukti",
+          "type": "text",
+          "nocodb_type": "SingleSelect",
+          "required": false,
+          "enum": [
+            "perangkat_ber_sn",
+            "material",
+            "lisensi",
+            "jasa",
+            "layanan_berkala"
+          ],
+          "written_by": "human",
+          "note": "diputuskan PM bersama Network: menentukan foto apa yang wajib (Aturan Evidence). Parser tidak mengisinya"
         },
         {
           "name": "created_at",
@@ -860,6 +889,519 @@
       "note": "Termin dan syarat pembayaran kontrak. BAST sering per termin (WORKSHOP_SKEMA: kontrak -> BAST 1:N), jadi termin perlu ada sebelum skema BAST disepakati. Baris tanpa Termin adalah syarat pembayaran umum (lampiran tagihan, rekening, back to back)."
     },
     {
+      "name": "procurement_request",
+      "label": "Permintaan Pengadaan",
+      "status": "berlaku",
+      "domain": "pengadaan",
+      "owner": "RPA Engineer",
+      "written_by": "machine",
+      "in_nocodb": true,
+      "display_column": "request_number",
+      "upsert_key": [
+        "request_number"
+      ],
+      "parent_refs": [
+        {
+          "column": "contract_id",
+          "references": "contract.id",
+          "placeholder": "_contract_ref",
+          "required": false,
+          "on_delete": "RESTRICT"
+        }
+      ],
+      "human_columns": [],
+      "columns": [
+        {
+          "name": "request_number",
+          "label": "Nomor Permintaan",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": true,
+          "unique": true,
+          "note": "dari numbering service (dol-numbering); kunci anti-dobel"
+        },
+        {
+          "name": "mybhakti_project_ref",
+          "label": "Rujukan Proyek MyBhakti",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": true,
+          "note": "poros konteks: pengadaan bisa ada sebelum kontrak terbit"
+        },
+        {
+          "name": "contract_id",
+          "label": "ID Kontrak",
+          "type": "int",
+          "nocodb_type": "Number",
+          "required": false,
+          "fk": "contract.id",
+          "on_delete": "RESTRICT",
+          "note": "kosong pada tahap pra-kontrak; diisi n8n/PM setelah kontrak terbit"
+        },
+        {
+          "name": "title",
+          "label": "Judul Permintaan",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": true
+        },
+        {
+          "name": "sourcing_stage",
+          "label": "Tahap",
+          "type": "text",
+          "nocodb_type": "SingleSelect",
+          "required": true,
+          "enum": [
+            "pra_kontrak",
+            "pasca_kontrak"
+          ]
+        },
+        {
+          "name": "status",
+          "label": "Status",
+          "type": "text",
+          "nocodb_type": "SingleSelect",
+          "required": true,
+          "enum": [
+            "draf",
+            "spph_terkirim",
+            "penawaran_masuk",
+            "negosiasi",
+            "po_terbit",
+            "batal"
+          ],
+          "default": "draf",
+          "note": "digerakkan n8n; satu-satunya pengubah status"
+        },
+        {
+          "name": "requested_by",
+          "label": "Diminta Oleh",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": false
+        },
+        {
+          "name": "mybhakti_po_ref",
+          "label": "Rujukan PO MyBhakti",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": false,
+          "note": "diisi n8n setelah PO terbit"
+        },
+        {
+          "name": "created_at",
+          "label": "Dibuat",
+          "type": "timestamptz",
+          "nocodb_type": "DateTime",
+          "required": true,
+          "note": "UTC"
+        },
+        {
+          "name": "updated_at",
+          "label": "Diperbarui",
+          "type": "timestamptz",
+          "nocodb_type": "DateTime",
+          "required": true,
+          "note": "UTC, diperbarui trigger"
+        }
+      ],
+      "note": "Satu paket kebutuhan barang/jasa yang dimintakan penawaran ke vendor. Lahir dari BoQ kontrak (pasca kontrak) atau dari estimasi tender (pra kontrak)."
+    },
+    {
+      "name": "procurement_item",
+      "label": "BoQ Permintaan",
+      "status": "berlaku",
+      "domain": "pengadaan",
+      "owner": "RPA Engineer",
+      "written_by": "machine",
+      "in_nocodb": true,
+      "display_column": "item_name",
+      "upsert_key": [
+        "procurement_request_id",
+        "line_no"
+      ],
+      "parent_refs": [
+        {
+          "column": "procurement_request_id",
+          "references": "procurement_request.id",
+          "placeholder": "_procurement_request_ref",
+          "required": true,
+          "on_delete": "CASCADE"
+        }
+      ],
+      "human_columns": [
+        "evidence_kind"
+      ],
+      "columns": [
+        {
+          "name": "procurement_request_id",
+          "label": "ID Permintaan",
+          "type": "int",
+          "nocodb_type": "Number",
+          "required": true,
+          "fk": "procurement_request.id",
+          "on_delete": "CASCADE"
+        },
+        {
+          "name": "line_no",
+          "label": "No Urut",
+          "type": "int",
+          "nocodb_type": "Number",
+          "required": true,
+          "check": "line_no > 0"
+        },
+        {
+          "name": "item_name",
+          "label": "Nama Barang atau Jasa",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": true
+        },
+        {
+          "name": "specification",
+          "label": "Spesifikasi",
+          "type": "text",
+          "nocodb_type": "LongText",
+          "required": false
+        },
+        {
+          "name": "quantity",
+          "label": "Volume",
+          "type": "numeric",
+          "nocodb_type": "Decimal",
+          "required": false,
+          "check": "quantity >= 0"
+        },
+        {
+          "name": "unit",
+          "label": "Satuan",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": false
+        },
+        {
+          "name": "budget_unit_price",
+          "label": "HPS Satuan",
+          "type": "numeric",
+          "nocodb_type": "Currency",
+          "required": false,
+          "check": "budget_unit_price >= 0",
+          "note": "harga perkiraan sendiri per satuan; pembanding penawaran vendor"
+        },
+        {
+          "name": "evidence_kind",
+          "label": "Jenis Bukti",
+          "type": "text",
+          "nocodb_type": "SingleSelect",
+          "required": false,
+          "enum": [
+            "perangkat_ber_sn",
+            "material",
+            "lisensi",
+            "jasa",
+            "layanan_berkala"
+          ],
+          "written_by": "human",
+          "note": "diputuskan PM bersama Network; menentukan Aturan Evidence saat barang diterima"
+        },
+        {
+          "name": "created_at",
+          "label": "Dibuat",
+          "type": "timestamptz",
+          "nocodb_type": "DateTime",
+          "required": true,
+          "note": "UTC"
+        },
+        {
+          "name": "updated_at",
+          "label": "Diperbarui",
+          "type": "timestamptz",
+          "nocodb_type": "DateTime",
+          "required": true,
+          "note": "UTC, diperbarui trigger"
+        }
+      ],
+      "unique_together": [
+        [
+          "procurement_request_id",
+          "line_no"
+        ]
+      ],
+      "note": "Barang yang DIBELI (hlm. 7), dipisah dari Rincian Kontrak (barang yang dijual). Isi SPPH dan acuan banding harga."
+    },
+    {
+      "name": "contract_procurement_allocation",
+      "label": "Alokasi Kontrak Permintaan",
+      "status": "berlaku",
+      "domain": "pengadaan",
+      "owner": "PM",
+      "written_by": "human",
+      "in_nocodb": true,
+      "display_column": "allocated_quantity",
+      "upsert_key": [
+        "contract_item_id",
+        "procurement_item_id"
+      ],
+      "parent_refs": [
+        {
+          "column": "contract_item_id",
+          "references": "contract_item.id",
+          "placeholder": "_contract_item_ref",
+          "required": true,
+          "on_delete": "RESTRICT"
+        },
+        {
+          "column": "procurement_item_id",
+          "references": "procurement_item.id",
+          "placeholder": "_procurement_item_ref",
+          "required": true,
+          "on_delete": "RESTRICT"
+        }
+      ],
+      "human_columns": [
+        "contract_item_id",
+        "procurement_item_id",
+        "allocated_quantity",
+        "linked_by",
+        "note"
+      ],
+      "columns": [
+        {
+          "name": "contract_item_id",
+          "label": "ID Rincian Kontrak",
+          "type": "int",
+          "nocodb_type": "Number",
+          "required": true,
+          "fk": "contract_item.id",
+          "on_delete": "RESTRICT"
+        },
+        {
+          "name": "procurement_item_id",
+          "label": "ID BoQ Permintaan",
+          "type": "int",
+          "nocodb_type": "Number",
+          "required": true,
+          "fk": "procurement_item.id",
+          "on_delete": "RESTRICT"
+        },
+        {
+          "name": "allocated_quantity",
+          "label": "Volume Dialokasikan",
+          "type": "numeric",
+          "nocodb_type": "Decimal",
+          "required": true,
+          "check": "allocated_quantity > 0"
+        },
+        {
+          "name": "linked_by",
+          "label": "Ditautkan Oleh",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": false
+        },
+        {
+          "name": "note",
+          "label": "Catatan",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": false
+        },
+        {
+          "name": "created_at",
+          "label": "Dibuat",
+          "type": "timestamptz",
+          "nocodb_type": "DateTime",
+          "required": true,
+          "note": "UTC"
+        },
+        {
+          "name": "updated_at",
+          "label": "Diperbarui",
+          "type": "timestamptz",
+          "nocodb_type": "DateTime",
+          "required": true,
+          "note": "UTC, diperbarui trigger"
+        }
+      ],
+      "unique_together": [
+        [
+          "contract_item_id",
+          "procurement_item_id"
+        ]
+      ],
+      "note": "Rekonsiliasi BoQ: barang beli mana yang memenuhi baris kontrak mana, berapa volume. Satu baris kontrak '1 Paket' bisa dipenuhi 5 jenis barang beli (temuan BAST A). Ditautkan PM; mesin hanya membaca."
+    },
+    {
+      "name": "spph",
+      "label": "SPPH",
+      "status": "berlaku",
+      "domain": "pengadaan",
+      "owner": "RPA Engineer",
+      "written_by": "machine",
+      "in_nocodb": true,
+      "display_column": "spph_number",
+      "upsert_key": [
+        "spph_number"
+      ],
+      "parent_refs": [
+        {
+          "column": "procurement_request_id",
+          "references": "procurement_request.id",
+          "placeholder": "_procurement_request_ref",
+          "required": true,
+          "on_delete": "RESTRICT"
+        },
+        {
+          "column": "document_id",
+          "references": "document.id",
+          "placeholder": "_document_ref",
+          "required": false,
+          "on_delete": "CASCADE"
+        }
+      ],
+      "human_columns": [
+        "approved_by",
+        "approved_at"
+      ],
+      "columns": [
+        {
+          "name": "spph_number",
+          "label": "Nomor SPPH",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": true,
+          "unique": true,
+          "note": "dari numbering service; satu surat = satu vendor = satu nomor (template E)"
+        },
+        {
+          "name": "procurement_request_id",
+          "label": "ID Permintaan",
+          "type": "int",
+          "nocodb_type": "Number",
+          "required": true,
+          "fk": "procurement_request.id",
+          "on_delete": "RESTRICT"
+        },
+        {
+          "name": "document_id",
+          "label": "ID Dokumen",
+          "type": "int",
+          "nocodb_type": "Number",
+          "required": false,
+          "fk": "document.id",
+          "on_delete": "CASCADE",
+          "note": "PDF SPPH hasil render, didaftarkan sebagai dokumen (doc_type spph) agar isi yang terkirim bisa direkonstruksi; snapshot, bukan tautan ke data hidup"
+        },
+        {
+          "name": "mybhakti_vendor_ref",
+          "label": "Rujukan Vendor MyBhakti",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": false,
+          "note": "diisi n8n"
+        },
+        {
+          "name": "vendor_name",
+          "label": "Nama Vendor",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": true
+        },
+        {
+          "name": "vendor_email",
+          "label": "Email Vendor",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": true
+        },
+        {
+          "name": "issue_date",
+          "label": "Tanggal Surat",
+          "type": "date",
+          "nocodb_type": "Date",
+          "required": true
+        },
+        {
+          "name": "response_deadline",
+          "label": "Batas Balasan",
+          "type": "date",
+          "nocodb_type": "Date",
+          "required": false
+        },
+        {
+          "name": "email_thread_id",
+          "label": "ID Thread Email",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": false,
+          "unique": true,
+          "note": "Gmail threadId pengiriman; balasan di thread ini = calon SPH untuk SPPH ini. Thread hanya PETUNJUK relasi: n8n tetap mencocokkan vendor & nomor SPPH dirujuk"
+        },
+        {
+          "name": "email_message_id",
+          "label": "ID Pesan Email",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": false
+        },
+        {
+          "name": "sent_at",
+          "label": "Waktu Kirim",
+          "type": "timestamptz",
+          "nocodb_type": "DateTime",
+          "required": false
+        },
+        {
+          "name": "status",
+          "label": "Status",
+          "type": "text",
+          "nocodb_type": "SingleSelect",
+          "required": true,
+          "enum": [
+            "draf",
+            "terkirim",
+            "dibalas",
+            "tidak_dibalas",
+            "ditutup"
+          ],
+          "default": "draf"
+        },
+        {
+          "name": "approved_by",
+          "label": "Disetujui Oleh",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": false,
+          "written_by": "human"
+        },
+        {
+          "name": "approved_at",
+          "label": "Waktu Disetujui",
+          "type": "timestamptz",
+          "nocodb_type": "DateTime",
+          "required": false,
+          "written_by": "human"
+        },
+        {
+          "name": "created_at",
+          "label": "Dibuat",
+          "type": "timestamptz",
+          "nocodb_type": "DateTime",
+          "required": true,
+          "note": "UTC"
+        },
+        {
+          "name": "updated_at",
+          "label": "Diperbarui",
+          "type": "timestamptz",
+          "nocodb_type": "DateTime",
+          "required": true,
+          "note": "UTC, diperbarui trigger"
+        }
+      ],
+      "note": "Surat Permintaan Penawaran Harga ke SATU vendor. Isi redaksinya dicek PM sebelum dikirim (Disetujui Oleh); setelah terkirim tidak diubah, revisi = SPPH baru."
+    },
+    {
       "name": "sph",
       "label": "SPH Vendor",
       "status": "berlaku",
@@ -878,6 +1420,20 @@
           "placeholder": "_document_ref",
           "required": true,
           "on_delete": "CASCADE"
+        },
+        {
+          "column": "spph_id",
+          "references": "spph.id",
+          "placeholder": "_spph_ref",
+          "required": false,
+          "on_delete": "RESTRICT"
+        },
+        {
+          "column": "supersedes_sph_id",
+          "references": "sph.id",
+          "placeholder": "_sph_ref",
+          "required": false,
+          "on_delete": "RESTRICT"
         }
       ],
       "human_columns": [],
@@ -907,6 +1463,56 @@
           "nocodb_type": "SingleLineText",
           "required": false,
           "note": "diisi n8n"
+        },
+        {
+          "name": "spph_id",
+          "label": "ID SPPH",
+          "type": "int",
+          "nocodb_type": "Number",
+          "required": false,
+          "fk": "spph.id",
+          "on_delete": "RESTRICT",
+          "note": "diisi n8n dari thread email balasan; kosong bila SPH datang tanpa SPPH"
+        },
+        {
+          "name": "spph_number_ref_text",
+          "label": "Nomor SPPH Dirujuk",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": false,
+          "note": "dibaca parser dari kalimat 'Merujuk Surat Permintaan ... Nomor ...'. Bila berbeda dari SPPH yang ditautkan n8n -> tanda untuk PM"
+        },
+        {
+          "name": "direction",
+          "label": "Arah",
+          "type": "text",
+          "nocodb_type": "SingleSelect",
+          "required": false,
+          "enum": [
+            "masuk_dari_vendor",
+            "keluar_ke_pelanggan"
+          ],
+          "note": "masuk_dari_vendor = penawaran ke BUT (bahan banding harga); keluar_ke_pelanggan = SPH terbitan BUT sendiri. Parser menandai bila penerbitnya BUT; n8n menimpa bila tahu lebih pasti"
+        },
+        {
+          "name": "revision_no",
+          "label": "Revisi Ke",
+          "type": "int",
+          "nocodb_type": "Number",
+          "required": true,
+          "check": "revision_no > 0",
+          "default": "1",
+          "note": "1 = penawaran pertama; naik tiap vendor mengirim revisi (setelah negosiasi)"
+        },
+        {
+          "name": "supersedes_sph_id",
+          "label": "Menggantikan SPH",
+          "type": "int",
+          "nocodb_type": "Number",
+          "required": false,
+          "fk": "sph.id",
+          "on_delete": "RESTRICT",
+          "note": "SPH revisi menunjuk penawaran sebelumnya; diisi n8n"
         },
         {
           "name": "sph_number",
@@ -952,6 +1558,22 @@
           "nocodb_type": "SingleLineText",
           "required": false,
           "note": "penerbit SPH seperti tertulis"
+        },
+        {
+          "name": "vendor_address_text",
+          "label": "Alamat Vendor",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": false,
+          "note": "dari kop surat, apa adanya"
+        },
+        {
+          "name": "vendor_contact_text",
+          "label": "Kontak Vendor",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": false,
+          "note": "telepon/email dari kop surat"
         },
         {
           "name": "subtotal_value",
@@ -1026,7 +1648,7 @@
           "note": "UTC, diperbarui trigger"
         }
       ],
-      "note": "Surat penawaran harga dari vendor (rantai hulu) -- lahir dari kebutuhan kontrak."
+      "note": "Surat penawaran harga (rantai hulu). Satu baris per dokumen; revisi vendor adalah baris baru yang menunjuk pendahulunya."
     },
     {
       "name": "sph_item",
@@ -1048,9 +1670,18 @@
           "placeholder": "_sph_ref",
           "required": true,
           "on_delete": "CASCADE"
+        },
+        {
+          "column": "procurement_item_id",
+          "references": "procurement_item.id",
+          "placeholder": "_procurement_item_ref",
+          "required": false,
+          "on_delete": "RESTRICT"
         }
       ],
-      "human_columns": [],
+      "human_columns": [
+        "procurement_item_id"
+      ],
       "columns": [
         {
           "name": "sph_id",
@@ -1165,6 +1796,17 @@
           "required": false
         },
         {
+          "name": "procurement_item_id",
+          "label": "ID BoQ Permintaan",
+          "type": "int",
+          "nocodb_type": "Number",
+          "required": false,
+          "fk": "procurement_item.id",
+          "on_delete": "RESTRICT",
+          "written_by": "human",
+          "note": "barang permintaan yang ditawar baris ini; dasar tabel banding harga antar-vendor. Dicocokkan PM (nama item vendor jarang sama dengan nama permintaan); proses ulang parser tidak menyentuhnya"
+        },
+        {
           "name": "created_at",
           "label": "Dibuat",
           "type": "timestamptz",
@@ -1187,7 +1829,169 @@
           "line_no"
         ]
       ],
-      "note": "Baris penawaran vendor. Relasi ke barang yang dibeli (procurement item) untuk tabel banding harga dirancang di Bulan 5 -- belum ada di sini."
+      "note": "Baris penawaran vendor. Banding harga = Rincian SPH dari beberapa vendor yang menunjuk BoQ Permintaan yang sama."
+    },
+    {
+      "name": "negotiation",
+      "label": "Negosiasi",
+      "status": "berlaku",
+      "domain": "pengadaan",
+      "owner": "RPA Engineer",
+      "written_by": "machine",
+      "in_nocodb": true,
+      "display_column": "ba_nego_number",
+      "upsert_key": [
+        "sph_id",
+        "round_no"
+      ],
+      "parent_refs": [
+        {
+          "column": "sph_id",
+          "references": "sph.id",
+          "placeholder": "_sph_ref",
+          "required": true,
+          "on_delete": "RESTRICT"
+        },
+        {
+          "column": "document_id",
+          "references": "document.id",
+          "placeholder": "_document_ref",
+          "required": false,
+          "on_delete": "CASCADE"
+        }
+      ],
+      "human_columns": [
+        "decided_by",
+        "decided_at",
+        "decision_note"
+      ],
+      "columns": [
+        {
+          "name": "sph_id",
+          "label": "ID SPH",
+          "type": "int",
+          "nocodb_type": "Number",
+          "required": true,
+          "fk": "sph.id",
+          "on_delete": "RESTRICT"
+        },
+        {
+          "name": "round_no",
+          "label": "Ronde",
+          "type": "int",
+          "nocodb_type": "Number",
+          "required": true,
+          "check": "round_no > 0"
+        },
+        {
+          "name": "document_id",
+          "label": "ID Dokumen",
+          "type": "int",
+          "nocodb_type": "Number",
+          "required": false,
+          "fk": "document.id",
+          "on_delete": "CASCADE",
+          "note": "BA Negosiasi (doc_type ba_nego) bila ada"
+        },
+        {
+          "name": "ba_nego_number",
+          "label": "Nomor BA Nego",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": false,
+          "unique": true
+        },
+        {
+          "name": "negotiation_date",
+          "label": "Tanggal Negosiasi",
+          "type": "date",
+          "nocodb_type": "Date",
+          "required": false
+        },
+        {
+          "name": "initial_total",
+          "label": "Nilai Awal",
+          "type": "numeric",
+          "nocodb_type": "Currency",
+          "required": false,
+          "check": "initial_total >= 0"
+        },
+        {
+          "name": "agreed_total",
+          "label": "Nilai Disepakati",
+          "type": "numeric",
+          "nocodb_type": "Currency",
+          "required": false,
+          "check": "agreed_total >= 0"
+        },
+        {
+          "name": "agreed_terms",
+          "label": "Ketentuan Disepakati",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": false
+        },
+        {
+          "name": "status",
+          "label": "Status",
+          "type": "text",
+          "nocodb_type": "SingleSelect",
+          "required": true,
+          "enum": [
+            "berjalan",
+            "disepakati",
+            "gagal"
+          ],
+          "default": "berjalan"
+        },
+        {
+          "name": "decided_by",
+          "label": "Diputuskan Oleh",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": false,
+          "written_by": "human"
+        },
+        {
+          "name": "decided_at",
+          "label": "Waktu Diputuskan",
+          "type": "timestamptz",
+          "nocodb_type": "DateTime",
+          "required": false,
+          "written_by": "human"
+        },
+        {
+          "name": "decision_note",
+          "label": "Catatan Keputusan",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": false,
+          "written_by": "human"
+        },
+        {
+          "name": "created_at",
+          "label": "Dibuat",
+          "type": "timestamptz",
+          "nocodb_type": "DateTime",
+          "required": true,
+          "note": "UTC"
+        },
+        {
+          "name": "updated_at",
+          "label": "Diperbarui",
+          "type": "timestamptz",
+          "nocodb_type": "DateTime",
+          "required": true,
+          "note": "UTC, diperbarui trigger"
+        }
+      ],
+      "unique_together": [
+        [
+          "sph_id",
+          "round_no"
+        ]
+      ],
+      "note": "Satu ronde negosiasi atas satu penawaran. Hasilnya biasanya SPH revisi (baris sph baru dengan revision_no + 1) lalu PO di MyBhakti."
     },
     {
       "name": "bast",
@@ -1911,29 +2715,205 @@
       "note": "DITUNDA: dirancang bersama RPA (nomor & render) dan Network Engineer (lampiran) di workshop skema. Belum punya kunci anti-dobel: wajib diputuskan sebelum berlaku, karena tanpa kunci, pengiriman ulang menghapus persetujuan PM."
     },
     {
-      "name": "evidence_photo",
-      "label": "Foto Evidence",
-      "status": "ditunda",
+      "name": "site_visit",
+      "label": "Kunjungan Lapangan",
+      "status": "berlaku",
       "domain": "evidence",
       "owner": "Network Engineer",
       "written_by": "machine",
-      "in_nocodb": false,
-      "display_column": "component_label",
+      "in_nocodb": true,
+      "display_column": "site_name",
       "upsert_key": [
         "odk_instance_id"
       ],
       "parent_refs": [
         {
-          "column": "contract_item_id",
-          "references": "contract_item.id",
-          "placeholder": "_contract_item_ref",
+          "column": "contract_id",
+          "references": "contract.id",
+          "placeholder": "_contract_ref",
+          "required": false,
+          "on_delete": "RESTRICT"
+        }
+      ],
+      "human_columns": [],
+      "columns": [
+        {
+          "name": "odk_instance_id",
+          "label": "ID Kiriman ODK",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
           "required": true,
+          "unique": true,
+          "note": "instanceID kiriman ODK Central; sinkron ulang memperbarui baris yang sama"
+        },
+        {
+          "name": "mybhakti_project_ref",
+          "label": "Rujukan Proyek MyBhakti",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": true,
+          "note": "dipilih teknisi dari daftar (Entity ODK yang diunggah n8n), bukan diketik"
+        },
+        {
+          "name": "contract_id",
+          "label": "ID Kontrak",
+          "type": "int",
+          "nocodb_type": "Number",
+          "required": false,
+          "fk": "contract.id",
+          "on_delete": "RESTRICT",
+          "note": "kosong bila kontrak belum ada (pengadaan pra-kontrak)"
+        },
+        {
+          "name": "activity_type",
+          "label": "Jenis Kegiatan",
+          "type": "text",
+          "nocodb_type": "SingleSelect",
+          "required": true,
+          "enum": [
+            "pengadaan",
+            "instalasi",
+            "pemeliharaan"
+          ]
+        },
+        {
+          "name": "site_name",
+          "label": "Nama Lokasi",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": false,
+          "note": "BAST B mengelompokkan bukti per OPD"
+        },
+        {
+          "name": "gps_lat",
+          "label": "Lintang",
+          "type": "coord",
+          "nocodb_type": "Decimal",
+          "required": false,
+          "note": "geopoint ODK saat kirim, bukan stempel foto"
+        },
+        {
+          "name": "gps_lon",
+          "label": "Bujur",
+          "type": "coord",
+          "nocodb_type": "Decimal",
+          "required": false
+        },
+        {
+          "name": "gps_accuracy_m",
+          "label": "Akurasi GPS Meter",
+          "type": "numeric",
+          "nocodb_type": "Decimal",
+          "required": false,
+          "check": "gps_accuracy_m >= 0"
+        },
+        {
+          "name": "visited_at",
+          "label": "Waktu Kunjungan",
+          "type": "timestamptz",
+          "nocodb_type": "DateTime",
+          "required": true
+        },
+        {
+          "name": "technician_name",
+          "label": "Teknisi",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": false
+        },
+        {
+          "name": "pic_name",
+          "label": "PIC Lokasi",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": false
+        },
+        {
+          "name": "technician_signature_url",
+          "label": "TTD Teknisi",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": false
+        },
+        {
+          "name": "pic_signature_url",
+          "label": "TTD PIC",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": false
+        },
+        {
+          "name": "odk_form_id",
+          "label": "ID Formulir ODK",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": false
+        },
+        {
+          "name": "odk_form_version",
+          "label": "Versi Formulir ODK",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": false,
+          "note": "versi XLSForm saat kiriman dibuat; aturan evidence yang berlaku saat itu"
+        },
+        {
+          "name": "auto_check_notes",
+          "label": "Catatan Cek Otomatis",
+          "type": "text",
+          "nocodb_type": "LongText",
+          "required": false
+        },
+        {
+          "name": "created_at",
+          "label": "Dibuat",
+          "type": "timestamptz",
+          "nocodb_type": "DateTime",
+          "required": true,
+          "note": "UTC"
+        },
+        {
+          "name": "updated_at",
+          "label": "Diperbarui",
+          "type": "timestamptz",
+          "nocodb_type": "DateTime",
+          "required": true,
+          "note": "UTC, diperbarui trigger"
+        }
+      ],
+      "note": "Satu kiriman ODK = satu lokasi per kunjungan. Induk semua unit dan berkas bukti."
+    },
+    {
+      "name": "evidence_unit",
+      "label": "Unit Evidence",
+      "status": "berlaku",
+      "domain": "evidence",
+      "owner": "Network Engineer",
+      "written_by": "machine",
+      "in_nocodb": true,
+      "display_column": "component_label",
+      "upsert_key": [
+        "odk_row_id"
+      ],
+      "parent_refs": [
+        {
+          "column": "site_visit_id",
+          "references": "site_visit.id",
+          "placeholder": "_site_visit_ref",
+          "required": true,
+          "on_delete": "CASCADE"
+        },
+        {
+          "column": "procurement_item_id",
+          "references": "procurement_item.id",
+          "placeholder": "_procurement_item_ref",
+          "required": false,
           "on_delete": "RESTRICT"
         },
         {
-          "column": "requirement_id",
-          "references": "contract_requirement.id",
-          "placeholder": "_contract_requirement_ref",
+          "column": "contract_item_id",
+          "references": "contract_item.id",
+          "placeholder": "_contract_item_ref",
           "required": false,
           "on_delete": "RESTRICT"
         }
@@ -1946,31 +2926,42 @@
       ],
       "columns": [
         {
-          "name": "odk_instance_id",
-          "label": "ID Kiriman ODK",
+          "name": "site_visit_id",
+          "label": "ID Kunjungan",
+          "type": "int",
+          "nocodb_type": "Number",
+          "required": true,
+          "fk": "site_visit.id",
+          "on_delete": "CASCADE"
+        },
+        {
+          "name": "odk_row_id",
+          "label": "ID Baris ODK",
           "type": "text",
           "nocodb_type": "SingleLineText",
           "required": true,
           "unique": true,
-          "note": "sinkron ulang = pembaruan, bukan baris kembar"
+          "note": "id baris repeat-group di ODK; kunci anti-dobel"
+        },
+        {
+          "name": "procurement_item_id",
+          "label": "ID BoQ Permintaan",
+          "type": "int",
+          "nocodb_type": "Number",
+          "required": false,
+          "fk": "procurement_item.id",
+          "on_delete": "RESTRICT",
+          "note": "barang yang diterima (BAST vendor)"
         },
         {
           "name": "contract_item_id",
           "label": "ID Rincian Kontrak",
           "type": "int",
           "nocodb_type": "Number",
-          "required": true,
-          "fk": "contract_item.id",
-          "on_delete": "RESTRICT"
-        },
-        {
-          "name": "requirement_id",
-          "label": "ID Syarat Kontrak",
-          "type": "int",
-          "nocodb_type": "Number",
           "required": false,
-          "fk": "contract_requirement.id",
-          "on_delete": "RESTRICT"
+          "fk": "contract_item.id",
+          "on_delete": "RESTRICT",
+          "note": "baris kontrak yang dibuktikan (BAST pelanggan); minimal satu dari dua rujukan terisi, kecuali jasa tanpa BoQ"
         },
         {
           "name": "component_label",
@@ -1978,55 +2969,37 @@
           "type": "text",
           "nocodb_type": "SingleLineText",
           "required": false,
-          "note": "mis. '4 Unit Switch'"
-        },
-        {
-          "name": "photo_type",
-          "label": "Jenis Foto",
-          "type": "text",
-          "nocodb_type": "SingleSelect",
-          "required": true,
-          "enum": [
-            "item",
-            "serial_label",
-            "installation",
-            "screenshot"
-          ]
+          "note": "mis. 'Switch 24 port'"
         },
         {
           "name": "serial_number",
           "label": "Nomor Seri",
           "type": "text",
           "nocodb_type": "SingleLineText",
-          "required": false
+          "required": false,
+          "note": "hasil scan barcode di ODK, bukan ketikan; diperiksa unik lintas proyek"
         },
         {
-          "name": "photo_url",
-          "label": "Tautan Foto",
+          "name": "mac_address",
+          "label": "Alamat MAC",
           "type": "text",
           "nocodb_type": "SingleLineText",
-          "required": true
-        },
-        {
-          "name": "taken_at",
-          "label": "Waktu Foto",
-          "type": "timestamptz",
-          "nocodb_type": "DateTime",
-          "required": true
-        },
-        {
-          "name": "gps_lat",
-          "label": "Lintang",
-          "type": "coord",
-          "nocodb_type": "Decimal",
           "required": false
         },
         {
-          "name": "gps_lon",
-          "label": "Bujur",
-          "type": "coord",
-          "nocodb_type": "Decimal",
+          "name": "brand_model",
+          "label": "Merek Model",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
           "required": false
+        },
+        {
+          "name": "service_period",
+          "label": "Periode Layanan",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": false,
+          "note": "untuk layanan berkala, mis. '2026-03'"
         },
         {
           "name": "auto_check_notes",
@@ -2042,12 +3015,13 @@
           "nocodb_type": "SingleSelect",
           "required": true,
           "enum": [
-            "pending",
-            "approved",
-            "rejected"
+            "menunggu",
+            "diterima",
+            "ditolak"
           ],
-          "default": "pending",
-          "written_by": "human"
+          "default": "menunggu",
+          "written_by": "human",
+          "note": "ditolak = teknisi harus mengulang; alasannya di Catatan Review"
         },
         {
           "name": "reviewed_by",
@@ -2090,7 +3064,385 @@
           "note": "UTC, diperbarui trigger"
         }
       ],
-      "note": "DITUNDA: usulan untuk disepakati dengan Network Engineer (dol-odk & dol-bast-compiler, hlm. 15). Lampiran wajib kontrak sering berupa DOKUMEN (BA uji terima, surat jalan), bukan foto -- bentuk tabel bukti perlu dibahas bersama."
+      "note": "Satu unit yang dibuktikan: satu perangkat, satu roll, satu lisensi, satu periode. Verifikasi PM per unit, bukan per foto."
+    },
+    {
+      "name": "evidence_file",
+      "label": "Berkas Evidence",
+      "status": "berlaku",
+      "domain": "evidence",
+      "owner": "Network Engineer",
+      "written_by": "machine",
+      "in_nocodb": true,
+      "display_column": "odk_attachment_name",
+      "upsert_key": [
+        "site_visit_id",
+        "odk_attachment_name"
+      ],
+      "parent_refs": [
+        {
+          "column": "site_visit_id",
+          "references": "site_visit.id",
+          "placeholder": "_site_visit_ref",
+          "required": true,
+          "on_delete": "CASCADE"
+        },
+        {
+          "column": "evidence_unit_id",
+          "references": "evidence_unit.id",
+          "placeholder": "_evidence_unit_ref",
+          "required": false,
+          "on_delete": "CASCADE"
+        },
+        {
+          "column": "requirement_id",
+          "references": "contract_requirement.id",
+          "placeholder": "_contract_requirement_ref",
+          "required": false,
+          "on_delete": "RESTRICT"
+        }
+      ],
+      "human_columns": [
+        "review_status",
+        "reviewed_by",
+        "reviewed_at",
+        "review_note"
+      ],
+      "columns": [
+        {
+          "name": "site_visit_id",
+          "label": "ID Kunjungan",
+          "type": "int",
+          "nocodb_type": "Number",
+          "required": true,
+          "fk": "site_visit.id",
+          "on_delete": "CASCADE"
+        },
+        {
+          "name": "evidence_unit_id",
+          "label": "ID Unit Evidence",
+          "type": "int",
+          "nocodb_type": "Number",
+          "required": false,
+          "fk": "evidence_unit.id",
+          "on_delete": "CASCADE",
+          "note": "kosong untuk foto kegiatan per lokasi (jasa instalasi)"
+        },
+        {
+          "name": "requirement_id",
+          "label": "ID Syarat Kontrak",
+          "type": "int",
+          "nocodb_type": "Number",
+          "required": false,
+          "fk": "contract_requirement.id",
+          "on_delete": "RESTRICT",
+          "note": "lampiran wajib kontrak yang dipenuhi berkas ini (BA uji terima, surat jalan)"
+        },
+        {
+          "name": "odk_attachment_name",
+          "label": "Nama Lampiran ODK",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": true,
+          "note": "kunci anti-dobel bersama ID Kunjungan"
+        },
+        {
+          "name": "shot_type",
+          "label": "Jenis Berkas",
+          "type": "text",
+          "nocodb_type": "SingleSelect",
+          "required": true,
+          "enum": [
+            "label_kardus",
+            "label_sn",
+            "kelengkapan",
+            "terpasang",
+            "proses_pasang",
+            "hasil_uji",
+            "lokasi_luas",
+            "bersama_pic",
+            "screenshot",
+            "laporan",
+            "dokumen"
+          ]
+        },
+        {
+          "name": "file_url",
+          "label": "Tautan Berkas",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": true,
+          "note": "object storage (S3/MinIO/Drive), bukan lampiran NocoDB; URL tidak publik"
+        },
+        {
+          "name": "file_sha256",
+          "label": "Sidik Berkas",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": false,
+          "note": "berkas yang sama di dua unit terlihat"
+        },
+        {
+          "name": "mime_type",
+          "label": "Tipe Berkas",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": false
+        },
+        {
+          "name": "file_size_bytes",
+          "label": "Ukuran Byte",
+          "type": "int",
+          "nocodb_type": "Number",
+          "required": false,
+          "check": "file_size_bytes >= 0"
+        },
+        {
+          "name": "taken_at",
+          "label": "Waktu Ambil",
+          "type": "timestamptz",
+          "nocodb_type": "DateTime",
+          "required": false,
+          "note": "EXIF bila ada, else waktu kirim"
+        },
+        {
+          "name": "exif_lat",
+          "label": "Lintang EXIF",
+          "type": "coord",
+          "nocodb_type": "Decimal",
+          "required": false,
+          "note": "sering kosong: aplikasi pesan membuang EXIF"
+        },
+        {
+          "name": "exif_lon",
+          "label": "Bujur EXIF",
+          "type": "coord",
+          "nocodb_type": "Decimal",
+          "required": false
+        },
+        {
+          "name": "decoded_sn",
+          "label": "SN Terbaca dari Foto",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": false,
+          "note": "hasil decode barcode, dibandingkan dengan Nomor Seri unit (deterministik)"
+        },
+        {
+          "name": "sharpness_score",
+          "label": "Skor Ketajaman",
+          "type": "numeric",
+          "nocodb_type": "Decimal",
+          "required": false,
+          "check": "sharpness_score >= 0",
+          "note": "variance of Laplacian; rendah = calon buram, PM yang memutuskan"
+        },
+        {
+          "name": "auto_check_notes",
+          "label": "Catatan Cek Otomatis",
+          "type": "text",
+          "nocodb_type": "LongText",
+          "required": false
+        },
+        {
+          "name": "review_status",
+          "label": "Status Review",
+          "type": "text",
+          "nocodb_type": "SingleSelect",
+          "required": true,
+          "enum": [
+            "menunggu",
+            "diterima",
+            "ditolak"
+          ],
+          "default": "menunggu",
+          "written_by": "human",
+          "note": "ditolak = teknisi harus mengulang; alasannya di Catatan Review"
+        },
+        {
+          "name": "reviewed_by",
+          "label": "Diperiksa Oleh",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": false,
+          "written_by": "human"
+        },
+        {
+          "name": "reviewed_at",
+          "label": "Waktu Diperiksa",
+          "type": "timestamptz",
+          "nocodb_type": "DateTime",
+          "required": false,
+          "written_by": "human"
+        },
+        {
+          "name": "review_note",
+          "label": "Catatan Review",
+          "type": "text",
+          "nocodb_type": "LongText",
+          "required": false,
+          "written_by": "human"
+        },
+        {
+          "name": "created_at",
+          "label": "Dibuat",
+          "type": "timestamptz",
+          "nocodb_type": "DateTime",
+          "required": true,
+          "note": "UTC"
+        },
+        {
+          "name": "updated_at",
+          "label": "Diperbarui",
+          "type": "timestamptz",
+          "nocodb_type": "DateTime",
+          "required": true,
+          "note": "UTC, diperbarui trigger"
+        }
+      ],
+      "unique_together": [
+        [
+          "site_visit_id",
+          "odk_attachment_name"
+        ]
+      ],
+      "note": "Satu foto atau dokumen dari lapangan. Lampiran wajib kontrak yang berupa dokumen (laporan bulanan, BA uji terima) masuk ke sini dengan Jenis Berkas dokumen/laporan."
+    },
+    {
+      "name": "evidence_rule",
+      "label": "Aturan Evidence",
+      "status": "berlaku",
+      "domain": "evidence",
+      "owner": "Network Engineer",
+      "written_by": "human",
+      "in_nocodb": true,
+      "display_column": "shot_type",
+      "upsert_key": [
+        "activity_type",
+        "evidence_kind",
+        "shot_type"
+      ],
+      "parent_refs": [],
+      "human_columns": [
+        "activity_type",
+        "evidence_kind",
+        "shot_type",
+        "scope",
+        "min_count",
+        "guidance",
+        "active"
+      ],
+      "columns": [
+        {
+          "name": "activity_type",
+          "label": "Jenis Kegiatan",
+          "type": "text",
+          "nocodb_type": "SingleSelect",
+          "required": true,
+          "enum": [
+            "pengadaan",
+            "instalasi",
+            "pemeliharaan"
+          ]
+        },
+        {
+          "name": "evidence_kind",
+          "label": "Jenis Bukti",
+          "type": "text",
+          "nocodb_type": "SingleSelect",
+          "required": false,
+          "enum": [
+            "perangkat_ber_sn",
+            "material",
+            "lisensi",
+            "jasa",
+            "layanan_berkala"
+          ],
+          "note": "kosong = aturan per lokasi yang berlaku untuk semua jenis barang"
+        },
+        {
+          "name": "shot_type",
+          "label": "Jenis Berkas",
+          "type": "text",
+          "nocodb_type": "SingleSelect",
+          "required": true,
+          "enum": [
+            "label_kardus",
+            "label_sn",
+            "kelengkapan",
+            "terpasang",
+            "proses_pasang",
+            "hasil_uji",
+            "lokasi_luas",
+            "bersama_pic",
+            "screenshot",
+            "laporan",
+            "dokumen"
+          ]
+        },
+        {
+          "name": "scope",
+          "label": "Berlaku Per",
+          "type": "text",
+          "nocodb_type": "SingleSelect",
+          "required": true,
+          "enum": [
+            "unit",
+            "lokasi",
+            "periode"
+          ]
+        },
+        {
+          "name": "min_count",
+          "label": "Jumlah Minimal",
+          "type": "int",
+          "nocodb_type": "Number",
+          "required": true,
+          "check": "min_count > 0",
+          "default": "1"
+        },
+        {
+          "name": "guidance",
+          "label": "Panduan",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": false,
+          "note": "kalimat untuk teknisi di formulir ODK"
+        },
+        {
+          "name": "active",
+          "label": "Aktif",
+          "type": "int",
+          "nocodb_type": "Number",
+          "required": true,
+          "check": "active IN (0, 1)",
+          "default": "1"
+        },
+        {
+          "name": "created_at",
+          "label": "Dibuat",
+          "type": "timestamptz",
+          "nocodb_type": "DateTime",
+          "required": true,
+          "note": "UTC"
+        },
+        {
+          "name": "updated_at",
+          "label": "Diperbarui",
+          "type": "timestamptz",
+          "nocodb_type": "DateTime",
+          "required": true,
+          "note": "UTC, diperbarui trigger"
+        }
+      ],
+      "unique_together": [
+        [
+          "activity_type",
+          "evidence_kind",
+          "shot_type"
+        ]
+      ],
+      "note": "Foto apa yang wajib, berapa, per apa -- sebagai DATA yang dirawat Network Engineer. Dipakai n8n/compiler untuk cek kelengkapan dan oleh XLSForm sebagai pilihan."
     },
     {
       "name": "extracted_field",

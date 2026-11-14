@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/Sutriadik/dol-schema/generated/payload.schema.json",
-  "title": "Payload companion Delivery Ops Layer (companion-2026.10.7)",
+  "title": "Payload companion Delivery Ops Layer (companion-2026.11.1)",
   "description": "Bentuk {nama_tabel: [baris, ...]} yang dikirim dol-parser atau n8n ke NocoDB. Dibangkitkan dari dol_schema/model.py; jangan diedit tangan.",
-  "x-schema-version": "companion-2026.10.7",
+  "x-schema-version": "companion-2026.11.1",
   "type": "object",
   "properties": {
     "document": {
@@ -42,6 +42,24 @@
         "$ref": "#/$defs/contract_payment_term"
       }
     },
+    "procurement_request": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/procurement_request"
+      }
+    },
+    "procurement_item": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/procurement_item"
+      }
+    },
+    "spph": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/spph"
+      }
+    },
     "sph": {
       "type": "array",
       "items": {
@@ -52,6 +70,30 @@
       "type": "array",
       "items": {
         "$ref": "#/$defs/sph_item"
+      }
+    },
+    "negotiation": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/negotiation"
+      }
+    },
+    "site_visit": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/site_visit"
+      }
+    },
+    "evidence_unit": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/evidence_unit"
+      }
+    },
+    "evidence_file": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/evidence_file"
       }
     },
     "extracted_field": {
@@ -82,7 +124,9 @@
           "enum": [
             "kontrak",
             "sph",
-            "bast"
+            "bast",
+            "spph",
+            "ba_nego"
           ],
           "title": "Jenis Dokumen"
         },
@@ -509,7 +553,7 @@
         "_contract_ref"
       ],
       "additionalProperties": false,
-      "description": "BoQ kontrak = kewajiban ke pelanggan (hlm. 7). Sumber tunggal rincian pekerjaan untuk BAST pelanggan."
+      "description": "BoQ kontrak = kewajiban ke pelanggan (hlm. 7). Sumber tunggal rincian pekerjaan untuk BAST pelanggan. Kolom milik PM tidak boleh ada di payload mesin: evidence_kind."
     },
     "contract_requirement": {
       "type": "object",
@@ -647,6 +691,244 @@
       "additionalProperties": false,
       "description": "Termin dan syarat pembayaran kontrak. BAST sering per termin (WORKSHOP_SKEMA: kontrak -> BAST 1:N), jadi termin perlu ada sebelum skema BAST disepakati. Baris tanpa Termin adalah syarat pembayaran umum (lampiran tagihan, rekening, back to back)."
     },
+    "procurement_request": {
+      "type": "object",
+      "title": "Permintaan Pengadaan",
+      "properties": {
+        "request_number": {
+          "type": "string",
+          "title": "Nomor Permintaan",
+          "description": "dari numbering service (dol-numbering); kunci anti-dobel"
+        },
+        "mybhakti_project_ref": {
+          "type": "string",
+          "title": "Rujukan Proyek MyBhakti",
+          "description": "poros konteks: pengadaan bisa ada sebelum kontrak terbit"
+        },
+        "contract_id": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "title": "ID Kontrak",
+          "description": "kosong pada tahap pra-kontrak; diisi n8n/PM setelah kontrak terbit"
+        },
+        "title": {
+          "type": "string",
+          "title": "Judul Permintaan"
+        },
+        "sourcing_stage": {
+          "enum": [
+            "pra_kontrak",
+            "pasca_kontrak"
+          ],
+          "title": "Tahap"
+        },
+        "status": {
+          "enum": [
+            "draf",
+            "spph_terkirim",
+            "penawaran_masuk",
+            "negosiasi",
+            "po_terbit",
+            "batal"
+          ],
+          "title": "Status",
+          "description": "digerakkan n8n; satu-satunya pengubah status"
+        },
+        "requested_by": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Diminta Oleh"
+        },
+        "mybhakti_po_ref": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Rujukan PO MyBhakti",
+          "description": "diisi n8n setelah PO terbit"
+        },
+        "_contract_ref": {
+          "type": "string",
+          "title": "Rujukan contract",
+          "description": "Nilai kunci induk; pengirim menukarnya dengan Id contract.id."
+        }
+      },
+      "required": [
+        "request_number",
+        "mybhakti_project_ref",
+        "title",
+        "sourcing_stage"
+      ],
+      "additionalProperties": false,
+      "description": "Satu paket kebutuhan barang/jasa yang dimintakan penawaran ke vendor. Lahir dari BoQ kontrak (pasca kontrak) atau dari estimasi tender (pra kontrak)."
+    },
+    "procurement_item": {
+      "type": "object",
+      "title": "BoQ Permintaan",
+      "properties": {
+        "procurement_request_id": {
+          "type": "integer",
+          "title": "ID Permintaan"
+        },
+        "line_no": {
+          "type": "integer",
+          "title": "No Urut"
+        },
+        "item_name": {
+          "type": "string",
+          "title": "Nama Barang atau Jasa"
+        },
+        "specification": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Spesifikasi"
+        },
+        "quantity": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "title": "Volume"
+        },
+        "unit": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Satuan"
+        },
+        "budget_unit_price": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "title": "HPS Satuan",
+          "description": "harga perkiraan sendiri per satuan; pembanding penawaran vendor"
+        },
+        "_procurement_request_ref": {
+          "type": "string",
+          "title": "Rujukan procurement_request",
+          "description": "Nilai kunci induk; pengirim menukarnya dengan Id procurement_request.id."
+        }
+      },
+      "required": [
+        "line_no",
+        "item_name",
+        "_procurement_request_ref"
+      ],
+      "additionalProperties": false,
+      "description": "Barang yang DIBELI (hlm. 7), dipisah dari Rincian Kontrak (barang yang dijual). Isi SPPH dan acuan banding harga. Kolom milik PM tidak boleh ada di payload mesin: evidence_kind."
+    },
+    "spph": {
+      "type": "object",
+      "title": "SPPH",
+      "properties": {
+        "spph_number": {
+          "type": "string",
+          "title": "Nomor SPPH",
+          "description": "dari numbering service; satu surat = satu vendor = satu nomor (template E)"
+        },
+        "procurement_request_id": {
+          "type": "integer",
+          "title": "ID Permintaan"
+        },
+        "document_id": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "title": "ID Dokumen",
+          "description": "PDF SPPH hasil render, didaftarkan sebagai dokumen (doc_type spph) agar isi yang terkirim bisa direkonstruksi; snapshot, bukan tautan ke data hidup"
+        },
+        "mybhakti_vendor_ref": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Rujukan Vendor MyBhakti",
+          "description": "diisi n8n"
+        },
+        "vendor_name": {
+          "type": "string",
+          "title": "Nama Vendor"
+        },
+        "vendor_email": {
+          "type": "string",
+          "title": "Email Vendor"
+        },
+        "issue_date": {
+          "type": "string",
+          "format": "date",
+          "title": "Tanggal Surat"
+        },
+        "response_deadline": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "title": "Batas Balasan"
+        },
+        "email_thread_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "ID Thread Email",
+          "description": "Gmail threadId pengiriman; balasan di thread ini = calon SPH untuk SPPH ini. Thread hanya PETUNJUK relasi: n8n tetap mencocokkan vendor & nomor SPPH dirujuk"
+        },
+        "email_message_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "ID Pesan Email"
+        },
+        "sent_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "title": "Waktu Kirim"
+        },
+        "status": {
+          "enum": [
+            "draf",
+            "terkirim",
+            "dibalas",
+            "tidak_dibalas",
+            "ditutup"
+          ],
+          "title": "Status"
+        },
+        "_procurement_request_ref": {
+          "type": "string",
+          "title": "Rujukan procurement_request",
+          "description": "Nilai kunci induk; pengirim menukarnya dengan Id procurement_request.id."
+        },
+        "_document_ref": {
+          "type": "string",
+          "title": "Rujukan document",
+          "description": "Nilai kunci induk; pengirim menukarnya dengan Id document.id."
+        }
+      },
+      "required": [
+        "spph_number",
+        "vendor_name",
+        "vendor_email",
+        "issue_date",
+        "_procurement_request_ref"
+      ],
+      "additionalProperties": false,
+      "description": "Surat Permintaan Penawaran Harga ke SATU vendor. Isi redaksinya dicek PM sebelum dikirim (Disetujui Oleh); setelah terkirim tidak diubah, revisi = SPPH baru. Kolom milik PM tidak boleh ada di payload mesin: approved_at, approved_by."
+    },
     "sph": {
       "type": "object",
       "title": "SPH Vendor",
@@ -670,6 +952,44 @@
           ],
           "title": "Rujukan Vendor MyBhakti",
           "description": "diisi n8n"
+        },
+        "spph_id": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "title": "ID SPPH",
+          "description": "diisi n8n dari thread email balasan; kosong bila SPH datang tanpa SPPH"
+        },
+        "spph_number_ref_text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Nomor SPPH Dirujuk",
+          "description": "dibaca parser dari kalimat 'Merujuk Surat Permintaan ... Nomor ...'. Bila berbeda dari SPPH yang ditautkan n8n -> tanda untuk PM"
+        },
+        "direction": {
+          "enum": [
+            "masuk_dari_vendor",
+            "keluar_ke_pelanggan",
+            null
+          ],
+          "title": "Arah",
+          "description": "masuk_dari_vendor = penawaran ke BUT (bahan banding harga); keluar_ke_pelanggan = SPH terbitan BUT sendiri. Parser menandai bila penerbitnya BUT; n8n menimpa bila tahu lebih pasti"
+        },
+        "revision_no": {
+          "type": "integer",
+          "title": "Revisi Ke",
+          "description": "1 = penawaran pertama; naik tiap vendor mengirim revisi (setelah negosiasi)"
+        },
+        "supersedes_sph_id": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "title": "Menggantikan SPH",
+          "description": "SPH revisi menunjuk penawaran sebelumnya; diisi n8n"
         },
         "sph_number": {
           "type": [
@@ -716,6 +1036,22 @@
           ],
           "title": "Nama Vendor",
           "description": "penerbit SPH seperti tertulis"
+        },
+        "vendor_address_text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Alamat Vendor",
+          "description": "dari kop surat, apa adanya"
+        },
+        "vendor_contact_text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Kontak Vendor",
+          "description": "telepon/email dari kop surat"
         },
         "subtotal_value": {
           "type": [
@@ -772,13 +1108,23 @@
           "type": "string",
           "title": "Rujukan document",
           "description": "Nilai kunci induk; pengirim menukarnya dengan Id document.id."
+        },
+        "_spph_ref": {
+          "type": "string",
+          "title": "Rujukan spph",
+          "description": "Nilai kunci induk; pengirim menukarnya dengan Id spph.id."
+        },
+        "_sph_ref": {
+          "type": "string",
+          "title": "Rujukan sph",
+          "description": "Nilai kunci induk; pengirim menukarnya dengan Id sph.id."
         }
       },
       "required": [
         "_document_ref"
       ],
       "additionalProperties": false,
-      "description": "Surat penawaran harga dari vendor (rantai hulu) -- lahir dari kebutuhan kontrak."
+      "description": "Surat penawaran harga (rantai hulu). Satu baris per dokumen; revisi vendor adalah baris baru yang menunjuk pendahulunya."
     },
     "sph_item": {
       "type": "object",
@@ -882,6 +1228,11 @@
           "type": "string",
           "title": "Rujukan sph",
           "description": "Nilai kunci induk; pengirim menukarnya dengan Id sph.id."
+        },
+        "_procurement_item_ref": {
+          "type": "string",
+          "title": "Rujukan procurement_item",
+          "description": "Nilai kunci induk; pengirim menukarnya dengan Id procurement_item.id."
         }
       },
       "required": [
@@ -890,7 +1241,460 @@
         "_sph_ref"
       ],
       "additionalProperties": false,
-      "description": "Baris penawaran vendor. Relasi ke barang yang dibeli (procurement item) untuk tabel banding harga dirancang di Bulan 5 -- belum ada di sini."
+      "description": "Baris penawaran vendor. Banding harga = Rincian SPH dari beberapa vendor yang menunjuk BoQ Permintaan yang sama. Kolom milik PM tidak boleh ada di payload mesin: procurement_item_id."
+    },
+    "negotiation": {
+      "type": "object",
+      "title": "Negosiasi",
+      "properties": {
+        "sph_id": {
+          "type": "integer",
+          "title": "ID SPH"
+        },
+        "round_no": {
+          "type": "integer",
+          "title": "Ronde"
+        },
+        "document_id": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "title": "ID Dokumen",
+          "description": "BA Negosiasi (doc_type ba_nego) bila ada"
+        },
+        "ba_nego_number": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Nomor BA Nego"
+        },
+        "negotiation_date": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "title": "Tanggal Negosiasi"
+        },
+        "initial_total": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "title": "Nilai Awal"
+        },
+        "agreed_total": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "title": "Nilai Disepakati"
+        },
+        "agreed_terms": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Ketentuan Disepakati"
+        },
+        "status": {
+          "enum": [
+            "berjalan",
+            "disepakati",
+            "gagal"
+          ],
+          "title": "Status"
+        },
+        "_sph_ref": {
+          "type": "string",
+          "title": "Rujukan sph",
+          "description": "Nilai kunci induk; pengirim menukarnya dengan Id sph.id."
+        },
+        "_document_ref": {
+          "type": "string",
+          "title": "Rujukan document",
+          "description": "Nilai kunci induk; pengirim menukarnya dengan Id document.id."
+        }
+      },
+      "required": [
+        "round_no",
+        "_sph_ref"
+      ],
+      "additionalProperties": false,
+      "description": "Satu ronde negosiasi atas satu penawaran. Hasilnya biasanya SPH revisi (baris sph baru dengan revision_no + 1) lalu PO di MyBhakti. Kolom milik PM tidak boleh ada di payload mesin: decided_at, decided_by, decision_note."
+    },
+    "site_visit": {
+      "type": "object",
+      "title": "Kunjungan Lapangan",
+      "properties": {
+        "odk_instance_id": {
+          "type": "string",
+          "title": "ID Kiriman ODK",
+          "description": "instanceID kiriman ODK Central; sinkron ulang memperbarui baris yang sama"
+        },
+        "mybhakti_project_ref": {
+          "type": "string",
+          "title": "Rujukan Proyek MyBhakti",
+          "description": "dipilih teknisi dari daftar (Entity ODK yang diunggah n8n), bukan diketik"
+        },
+        "contract_id": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "title": "ID Kontrak",
+          "description": "kosong bila kontrak belum ada (pengadaan pra-kontrak)"
+        },
+        "activity_type": {
+          "enum": [
+            "pengadaan",
+            "instalasi",
+            "pemeliharaan"
+          ],
+          "title": "Jenis Kegiatan"
+        },
+        "site_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Nama Lokasi",
+          "description": "BAST B mengelompokkan bukti per OPD"
+        },
+        "gps_lat": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "title": "Lintang",
+          "description": "geopoint ODK saat kirim, bukan stempel foto"
+        },
+        "gps_lon": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "title": "Bujur"
+        },
+        "gps_accuracy_m": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "title": "Akurasi GPS Meter"
+        },
+        "visited_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Waktu Kunjungan"
+        },
+        "technician_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Teknisi"
+        },
+        "pic_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "PIC Lokasi"
+        },
+        "technician_signature_url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "TTD Teknisi"
+        },
+        "pic_signature_url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "TTD PIC"
+        },
+        "odk_form_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "ID Formulir ODK"
+        },
+        "odk_form_version": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Versi Formulir ODK",
+          "description": "versi XLSForm saat kiriman dibuat; aturan evidence yang berlaku saat itu"
+        },
+        "auto_check_notes": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Catatan Cek Otomatis"
+        },
+        "_contract_ref": {
+          "type": "string",
+          "title": "Rujukan contract",
+          "description": "Nilai kunci induk; pengirim menukarnya dengan Id contract.id."
+        }
+      },
+      "required": [
+        "odk_instance_id",
+        "mybhakti_project_ref",
+        "activity_type",
+        "visited_at"
+      ],
+      "additionalProperties": false,
+      "description": "Satu kiriman ODK = satu lokasi per kunjungan. Induk semua unit dan berkas bukti."
+    },
+    "evidence_unit": {
+      "type": "object",
+      "title": "Unit Evidence",
+      "properties": {
+        "site_visit_id": {
+          "type": "integer",
+          "title": "ID Kunjungan"
+        },
+        "odk_row_id": {
+          "type": "string",
+          "title": "ID Baris ODK",
+          "description": "id baris repeat-group di ODK; kunci anti-dobel"
+        },
+        "procurement_item_id": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "title": "ID BoQ Permintaan",
+          "description": "barang yang diterima (BAST vendor)"
+        },
+        "contract_item_id": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "title": "ID Rincian Kontrak",
+          "description": "baris kontrak yang dibuktikan (BAST pelanggan); minimal satu dari dua rujukan terisi, kecuali jasa tanpa BoQ"
+        },
+        "component_label": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Komponen",
+          "description": "mis. 'Switch 24 port'"
+        },
+        "serial_number": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Nomor Seri",
+          "description": "hasil scan barcode di ODK, bukan ketikan; diperiksa unik lintas proyek"
+        },
+        "mac_address": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Alamat MAC"
+        },
+        "brand_model": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Merek Model"
+        },
+        "service_period": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Periode Layanan",
+          "description": "untuk layanan berkala, mis. '2026-03'"
+        },
+        "auto_check_notes": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Catatan Cek Otomatis"
+        },
+        "_site_visit_ref": {
+          "type": "string",
+          "title": "Rujukan site_visit",
+          "description": "Nilai kunci induk; pengirim menukarnya dengan Id site_visit.id."
+        },
+        "_procurement_item_ref": {
+          "type": "string",
+          "title": "Rujukan procurement_item",
+          "description": "Nilai kunci induk; pengirim menukarnya dengan Id procurement_item.id."
+        },
+        "_contract_item_ref": {
+          "type": "string",
+          "title": "Rujukan contract_item",
+          "description": "Nilai kunci induk; pengirim menukarnya dengan Id contract_item.id."
+        }
+      },
+      "required": [
+        "odk_row_id",
+        "_site_visit_ref"
+      ],
+      "additionalProperties": false,
+      "description": "Satu unit yang dibuktikan: satu perangkat, satu roll, satu lisensi, satu periode. Verifikasi PM per unit, bukan per foto. Kolom milik PM tidak boleh ada di payload mesin: review_note, review_status, reviewed_at, reviewed_by."
+    },
+    "evidence_file": {
+      "type": "object",
+      "title": "Berkas Evidence",
+      "properties": {
+        "site_visit_id": {
+          "type": "integer",
+          "title": "ID Kunjungan"
+        },
+        "evidence_unit_id": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "title": "ID Unit Evidence",
+          "description": "kosong untuk foto kegiatan per lokasi (jasa instalasi)"
+        },
+        "requirement_id": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "title": "ID Syarat Kontrak",
+          "description": "lampiran wajib kontrak yang dipenuhi berkas ini (BA uji terima, surat jalan)"
+        },
+        "odk_attachment_name": {
+          "type": "string",
+          "title": "Nama Lampiran ODK",
+          "description": "kunci anti-dobel bersama ID Kunjungan"
+        },
+        "shot_type": {
+          "enum": [
+            "label_kardus",
+            "label_sn",
+            "kelengkapan",
+            "terpasang",
+            "proses_pasang",
+            "hasil_uji",
+            "lokasi_luas",
+            "bersama_pic",
+            "screenshot",
+            "laporan",
+            "dokumen"
+          ],
+          "title": "Jenis Berkas"
+        },
+        "file_url": {
+          "type": "string",
+          "title": "Tautan Berkas",
+          "description": "object storage (S3/MinIO/Drive), bukan lampiran NocoDB; URL tidak publik"
+        },
+        "file_sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Sidik Berkas",
+          "description": "berkas yang sama di dua unit terlihat"
+        },
+        "mime_type": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Tipe Berkas"
+        },
+        "file_size_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "title": "Ukuran Byte"
+        },
+        "taken_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "title": "Waktu Ambil",
+          "description": "EXIF bila ada, else waktu kirim"
+        },
+        "exif_lat": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "title": "Lintang EXIF",
+          "description": "sering kosong: aplikasi pesan membuang EXIF"
+        },
+        "exif_lon": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "title": "Bujur EXIF"
+        },
+        "decoded_sn": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "SN Terbaca dari Foto",
+          "description": "hasil decode barcode, dibandingkan dengan Nomor Seri unit (deterministik)"
+        },
+        "sharpness_score": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "title": "Skor Ketajaman",
+          "description": "variance of Laplacian; rendah = calon buram, PM yang memutuskan"
+        },
+        "auto_check_notes": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Catatan Cek Otomatis"
+        },
+        "_site_visit_ref": {
+          "type": "string",
+          "title": "Rujukan site_visit",
+          "description": "Nilai kunci induk; pengirim menukarnya dengan Id site_visit.id."
+        },
+        "_evidence_unit_ref": {
+          "type": "string",
+          "title": "Rujukan evidence_unit",
+          "description": "Nilai kunci induk; pengirim menukarnya dengan Id evidence_unit.id."
+        },
+        "_contract_requirement_ref": {
+          "type": "string",
+          "title": "Rujukan contract_requirement",
+          "description": "Nilai kunci induk; pengirim menukarnya dengan Id contract_requirement.id."
+        }
+      },
+      "required": [
+        "odk_attachment_name",
+        "shot_type",
+        "file_url",
+        "_site_visit_ref"
+      ],
+      "additionalProperties": false,
+      "description": "Satu foto atau dokumen dari lapangan. Lampiran wajib kontrak yang berupa dokumen (laporan bulanan, BA uji terima) masuk ke sini dengan Jenis Berkas dokumen/laporan. Kolom milik PM tidak boleh ada di payload mesin: review_note, review_status, reviewed_at, reviewed_by."
     },
     "extracted_field": {
       "type": "object",
