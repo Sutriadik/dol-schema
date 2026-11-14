@@ -36,6 +36,18 @@ Langkah setiap perubahan skema:
 
 ## [Belum dirilis]
 
+### Ditambah: dampak **aman**, `SCHEMA_VERSION` tetap (artefak turunan baru, bentuk data tidak berubah)
+- `generated/payload.schema.json`: JSON Schema **draft 2020-12** untuk payload
+  `{nama_tabel: [baris, ...]}`, dibangkitkan dari `model.py` (`to_json_schema()`). Sebelumnya
+  `schema.json` berbentuk kustom dan payload hanya bisa divalidasi lewat Python
+  (`validate_payload`); kini n8n (node Code + ajv) dan compiler BAST bisa memvalidasi sendiri.
+  Aturannya: tipe kolom -> tipe JSON, enum -> `enum`, kolom NULL -> `[tipe, "null"]`, kolom
+  berdefault dan FK tidak wajib, baris anak wajib membawa `_<induk>_ref`, kolom milik PM tidak
+  ada di skema dan `additionalProperties: false` menolaknya. Tabel khusus PostgreSQL
+  (`extraction_run`) ikut dengan tanda `x-in-nocodb: false`. Diuji terhadap keluaran nyata
+  dol-parser: dua payload 10.7 lolos, empat payload lama (10.1) ditolak dengan alasan yang
+  tepat (status lama, kolom `npwp`).
+
 ### Diperbaiki: dampak **aman**, `SCHEMA_VERSION` tetap (tidak ada tabel/kolom/pilihan nilai yang berubah)
 - View `nilai_terverifikasi`, `field_review_stale`, dan `document_review_status` kini membaca
   keputusan per baris dari grid verifikasi (10.7). Sebelumnya keputusan dengan Nama Field

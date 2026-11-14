@@ -9,6 +9,8 @@ selalu sesuai model.
 
 import re
 
+import pytest
+
 from dol_schema import (
     ALL_TABLES,
     SCHEMA_VERSION,
@@ -211,3 +213,43 @@ def test_npwp_tidak_disimpan():
     for t in ALL_TABLES:
         for c in t.columns:
             assert "npwp" not in c.name.lower(), f"{t.name}.{c.name}"
+
+
+def test_payload_schema_json_standar_menerima_payload_mesin_dan_menolak_kolom_pm():
+    """
+    `generated/payload.schema.json` adalah JSON Schema draft 2020-12 supaya n8n (ajv) dan
+    compiler BAST bisa memvalidasi payload tanpa Python. Kolom milik PM tidak boleh ada di
+    payload mesin, dan tabel milik PM (field_review) tidak punya `$defs` sama sekali.
+    """
+    import json
+
+    from dol_schema import to_json_schema
+
+    s = to_json_schema()
+    assert s["$schema"].endswith("2020-12/schema")
+    assert "field_review" not in s["$defs"] and "field_review" not in s["properties"]
+    assert s["$defs"]["extraction_run"]["x-in-nocodb"] is False
+    sph_item = s["$defs"]["sph_item"]
+    assert "review_status" not in sph_item["properties"]  # milik PM (grid per baris)
+    assert "_sph_ref" in sph_item["required"] and "sph_id" not in sph_item["required"]
+    status = s["$defs"]["extracted_field"]["properties"]["system_status"]
+    assert "bukti_kuat" in status["enum"] and None not in status["enum"]
+    json.dumps(s)  # serialisable
+
+    jsonschema = pytest.importorskip("jsonschema")
+    jsonschema.Draft202012Validator.check_schema(s)
+    v = jsonschema.Draft202012Validator(s)
+    baik = {
+        "document": [
+            {
+                "content_hash": "doc-abc",
+                "doc_type": "sph",
+                "source_filename": "x.pdf",
+                "page_count": 1,
+            }
+        ],
+        "sph": [{"_document_ref": "doc-abc", "sph_number": "1/2026"}],
+    }
+    assert list(v.iter_errors(baik)) == []
+    buruk = {"extracted_field": [{"_document_ref": "d", "field_path": "A", "system_status": "ok"}]}
+    assert any("system_status" in str(e.path) for e in v.iter_errors(buruk))

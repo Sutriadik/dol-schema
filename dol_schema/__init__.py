@@ -17,6 +17,7 @@ from dol_schema.export import (
     to_nocodb_record,
     to_schema_dict,
 )
+from dol_schema.jsonschema import to_json_schema
 from dol_schema.kamus import to_kamus
 from dol_schema.model import (
     ALL_TABLES,
@@ -55,4 +56,5 @@ __all__ = [
     "to_schema_dict",
     "to_nocodb_fields",
     "to_json",
+    "to_json_schema",
 ]
