@@ -231,7 +231,95 @@ JOIN extracted_field ef
 WHERE kb.decision = 'benar' AND NOT kb.basi
   AND NOT EXISTS (SELECT 1 FROM field_review sendiri
                   WHERE sendiri.document_id = ef.document_id
-                    AND sendiri.field_path = ef.field_path);"""  # noqa: E501 (SQL apa adanya)
+                    AND sendiri.field_path = ef.field_path);
+
+-- ---------------------------------------------------------------- evidence & kesiapan BAST
+-- Bukti yang boleh dilampirkan: HANYA berkas yang unitnya DAN berkasnya diterima PM
+-- (berkas per lokasi tanpa unit cukup berkasnya). Dikelompokkan per baris BoQ kontrak.
+CREATE OR REPLACE VIEW evidence_siap_lampiran AS
+SELECT sv.mybhakti_project_ref, sv.contract_id, sv.activity_type, sv.site_name,
+       eu.contract_item_id, eu.procurement_item_id, eu.component_label, eu.serial_number,
+       ef.id AS evidence_file_id, ef.shot_type, ef.file_url, ef.file_sha256, ef.taken_at,
+       sv.gps_lat, sv.gps_lon, ef.requirement_id
+FROM evidence_file ef
+JOIN site_visit sv          ON sv.id = ef.site_visit_id
+LEFT JOIN evidence_unit eu  ON eu.id = ef.evidence_unit_id
+WHERE ef.review_status = 'diterima'
+  AND (eu.id IS NULL OR eu.review_status = 'diterima');
+
+-- Kelengkapan foto per unit menurut Aturan Evidence yang aktif: berapa yang wajib, berapa
+-- yang sudah diterima. Mesin hanya menandai; PM memutuskan di kolom Status Review.
+CREATE OR REPLACE VIEW kelengkapan_unit AS
+SELECT eu.id AS evidence_unit_id, sv.contract_id, sv.activity_type,
+       coalesce(ci.evidence_kind, pi.evidence_kind) AS evidence_kind,
+       er.shot_type, er.min_count,
+       count(ef.id) FILTER (WHERE ef.review_status = 'diterima') AS diterima,
+       count(ef.id) FILTER (WHERE ef.review_status = 'menunggu') AS menunggu,
+       count(ef.id) FILTER (WHERE ef.review_status = 'ditolak')  AS ditolak,
+       count(ef.id) FILTER (WHERE ef.review_status = 'diterima') >= er.min_count AS terpenuhi
+FROM evidence_unit eu
+JOIN site_visit sv            ON sv.id = eu.site_visit_id
+LEFT JOIN contract_item ci    ON ci.id = eu.contract_item_id
+LEFT JOIN procurement_item pi ON pi.id = eu.procurement_item_id
+JOIN evidence_rule er
+  ON er.active = 1 AND er.scope = 'unit' AND er.activity_type = sv.activity_type
+ AND er.evidence_kind = coalesce(ci.evidence_kind, pi.evidence_kind)
+LEFT JOIN evidence_file ef    ON ef.evidence_unit_id = eu.id AND ef.shot_type = er.shot_type
+GROUP BY eu.id, sv.contract_id, sv.activity_type, ci.evidence_kind, pi.evidence_kind,
+         er.shot_type, er.min_count;
+
+-- Checklist gabungan (hlm. 15): tiap lampiran wajib kontrak + status buktinya. Lampiran
+-- bisa dipenuhi berkas lapangan (laporan, BA uji terima yang difoto/diunggah) yang menunjuk
+-- Syarat Kontrak itu.
+CREATE OR REPLACE VIEW checklist_gabungan AS
+SELECT cr.contract_id, cr.line_no, cr.requirement_text, cr.clause_ref,
+       count(ef.id) FILTER (WHERE ef.review_status = 'diterima') AS bukti_diterima,
+       count(ef.id) FILTER (WHERE ef.review_status = 'menunggu') AS bukti_menunggu,
+       CASE WHEN count(ef.id) FILTER (WHERE ef.review_status = 'diterima') > 0
+            THEN 'terpenuhi' ELSE 'belum' END                     AS status
+FROM contract_requirement cr
+LEFT JOIN evidence_file ef ON ef.requirement_id = cr.id
+WHERE cr.requirement_type = 'lampiran_wajib'
+GROUP BY cr.contract_id, cr.line_no, cr.requirement_text, cr.clause_ref;
+
+-- Gerbang kesiapan BAST pelanggan, satu baris per kontrak. BAST hanya boleh dirender bila
+-- status = 'siap'. Tiap angka menunjuk apa yang masih menahan: field kontrak yang belum
+-- diputuskan PM, baris BoQ tanpa unit evidence yang diterima, unit yang fotonya belum
+-- lengkap, lampiran wajib yang belum terpenuhi. Mesin menghitung; PM yang memicu render.
+CREATE OR REPLACE VIEW kesiapan_bast AS
+SELECT c.id AS contract_id, c.contract_number, c.mybhakti_project_ref,
+       drs.review_status                                   AS status_review_kontrak,
+       drs.field_count - drs.confirmed_count - drs.corrected_count
+                                                           AS field_belum_final,
+       drs.stale_count                                     AS field_basi,
+       (SELECT count(*) FROM contract_item ci
+         WHERE ci.contract_id = c.id
+           AND NOT EXISTS (SELECT 1 FROM evidence_unit eu
+                           WHERE eu.contract_item_id = ci.id
+                             AND eu.review_status = 'diterima'))
+                                                           AS boq_tanpa_unit_diterima,
+       (SELECT count(*) FROM kelengkapan_unit ku
+         WHERE ku.contract_id = c.id AND NOT ku.terpenuhi) AS unit_foto_belum_lengkap,
+       (SELECT count(*) FROM checklist_gabungan cg
+         WHERE cg.contract_id = c.id AND cg.status = 'belum')
+                                                           AS lampiran_wajib_belum,
+       CASE
+         WHEN drs.review_status IS DISTINCT FROM 'terverifikasi_pm' THEN 'kontrak_belum_diverifikasi'
+         WHEN EXISTS (SELECT 1 FROM contract_item ci WHERE ci.contract_id = c.id
+                        AND NOT EXISTS (SELECT 1 FROM evidence_unit eu
+                                        WHERE eu.contract_item_id = ci.id
+                                          AND eu.review_status = 'diterima'))
+              THEN 'evidence_belum_lengkap'
+         WHEN EXISTS (SELECT 1 FROM kelengkapan_unit ku
+                      WHERE ku.contract_id = c.id AND NOT ku.terpenuhi)
+              THEN 'foto_belum_lengkap'
+         WHEN EXISTS (SELECT 1 FROM checklist_gabungan cg
+                      WHERE cg.contract_id = c.id AND cg.status = 'belum')
+              THEN 'lampiran_wajib_belum'
+         ELSE 'siap'
+       END AS status
+FROM contract c
+LEFT JOIN document_review_status drs ON drs.document_id = c.document_id;"""  # noqa: E501 (SQL apa adanya)
 
 
 _VIEWS_USULAN = """-- ---------------------------------------------------------------- penyusunan BAST (usulan)
@@ -250,26 +338,7 @@ FROM bast_item bi
 JOIN bast b                ON b.id = bi.bast_id
 LEFT JOIN contract_item ci ON ci.id = bi.contract_item_id;
 
--- Lampiran evidence: HANYA foto yang sudah disetujui PM, dikelompokkan per baris BoQ.
-CREATE OR REPLACE VIEW evidence_siap_lampiran AS
-SELECT ci.contract_id, ci.line_no, ci.description AS item_description,
-       ep.component_label, ep.photo_type, ep.serial_number,
-       ep.photo_url, ep.taken_at, ep.gps_lat, ep.gps_lon
-FROM evidence_photo ep
-JOIN contract_item ci ON ci.id = ep.contract_item_id
-WHERE ep.review_status = 'approved';
-
--- Checklist gabungan (hlm. 15): tiap lampiran wajib kontrak + status buktinya.
-CREATE OR REPLACE VIEW checklist_gabungan AS
-SELECT cr.contract_id, cr.line_no, cr.requirement_text, cr.clause_ref,
-       count(ep.id) FILTER (WHERE ep.review_status = 'approved') AS bukti_disetujui,
-       count(ep.id) FILTER (WHERE ep.review_status = 'pending')  AS bukti_menunggu,
-       CASE WHEN count(ep.id) FILTER (WHERE ep.review_status = 'approved') > 0
-            THEN 'terpenuhi' ELSE 'belum' END                     AS status
-FROM contract_requirement cr
-LEFT JOIN evidence_photo ep ON ep.requirement_id = cr.id
-WHERE cr.requirement_type = 'lampiran_wajib'
-GROUP BY cr.contract_id, cr.line_no, cr.requirement_text, cr.clause_ref;"""  # noqa: E501 (SQL apa adanya)
+"""  # noqa: E501 (SQL apa adanya)
 
 
 def _ordered(tables: list[Table]) -> list[Table]:

@@ -36,7 +36,52 @@ Langkah setiap perubahan skema:
 
 ## [Belum dirilis]
 
-### Ditambah: dampak **aman**, `SCHEMA_VERSION` tetap (artefak turunan baru, bentuk data tidak berubah)
+(kosong)
+
+## [companion-2026.11.1] - 2026-11-14
+
+### Ditambah: dampak **perlu penyesuaian** untuk n8n & dol-parser; base NocoDB perlu tabel baru
+Tabel pengadaan (milik RPA) dan evidence (milik Network) kini **berlaku**, diambil dari usulan
+`docs/WORKSHOP_SKEMA.md` bagian 2, 3, dan 5 serta ide yang baik dari ERD v1.1 (alokasi
+kontrak-permintaan, revisi penawaran, thread SPPH per vendor). Tujuannya base NocoDB bisa
+disiapkan tanpa menunggu; tim pemilik tetap boleh mengubahnya lewat PR.
+
+- **Pengadaan** (domain baru `pengadaan`): `procurement_request` (Permintaan Pengadaan),
+  `procurement_item` (BoQ Permintaan: barang yang DIBELI, hlm. 7), `spph` (satu surat = satu
+  vendor = satu nomor, menyimpan `email_thread_id`), `negotiation` (ronde BA Nego),
+  `contract_procurement_allocation` (milik PM: baris kontrak mana dipenuhi barang beli mana,
+  berapa volume).
+- **Evidence** menggantikan `evidence_photo` (ditunda): `site_visit` (satu kiriman ODK),
+  `evidence_unit` (satu perangkat/roll/lisensi/periode; review PM per unit), `evidence_file`
+  (satu foto/dokumen; unik per kiriman + nama lampiran, jadi satu kiriman boleh banyak foto),
+  `evidence_rule` (milik Network: foto apa wajib, berapa, per apa -- aturan sebagai DATA).
+  Pilihan review berbahasa Indonesia: `menunggu`, `diterima`, `ditolak`.
+- `sph`: `spph_id`, `spph_number_ref_text`, `direction` (`masuk_dari_vendor` /
+  `keluar_ke_pelanggan`; workshop 5a), `revision_no`, `supersedes_sph_id`,
+  `vendor_address_text`, `vendor_contact_text` (5c).
+- `sph_item.procurement_item_id` (milik PM; dasar banding harga, 5d) dan
+  `contract_item.evidence_kind` + `procurement_item.evidence_kind` (milik PM; menentukan
+  Aturan Evidence, ALUR 1.5).
+- `DOC_TYPES` + `spph`, `ba_nego`: dokumen terbitan BUT didaftarkan agar punya sidik berkas.
+- View baru di `schema.sql`: `evidence_siap_lampiran` (hanya berkas & unit yang diterima PM),
+  `kelengkapan_unit` (foto wajib vs diterima per unit menurut Aturan Evidence),
+  `checklist_gabungan` (kini berlaku, bukan usulan), dan **`kesiapan_bast`**: gerbang per
+  kontrak dengan status `kontrak_belum_diverifikasi` / `evidence_belum_lengkap` /
+  `foto_belum_lengkap` / `lampiran_wajib_belum` / `siap`. BAST hanya dirender bila `siap`.
+
+Diuji: `schema.sql` + `schema_usulan.sql` dimuat ke PostgreSQL 16 (25 tabel, 9 view), lalu
+`kesiapan_bast` dicoba dengan data contoh: dua unit, satu belum lengkap -> `foto_belum_lengkap`;
+foto dan lampiran dilengkapi -> `siap`; PM menolak satu foto -> kembali `foto_belum_lengkap`.
+
+Dampak: n8n perlu mengenal tabel baru (`schema.json` `insert_order`); dol-parser menaikkan
+`DOL_SCHEMA_VERSION` dan boleh mengisi `direction` serta kontak vendor; base NocoDB perlu
+tabel baru (`nocodb_setup.py --create-base` membuat ulang, atau tambah tabel lewat
+`nocodb_fields.json`). Pertanyaan workshop yang kini punya jawaban bawaan: 2a (satu tabel
+berkas untuk foto & dokumen), 2b (daftar BoQ sebagai Entity ODK), 2e (satu baris per foto),
+3a, 3b, 3e, 5a, 5b, 5c, 5d.
+
+
+### Ditambah: `payload.schema.json`
 - `generated/payload.schema.json`: JSON Schema **draft 2020-12** untuk payload
   `{nama_tabel: [baris, ...]}`, dibangkitkan dari `model.py` (`to_json_schema()`). Sebelumnya
   `schema.json` berbentuk kustom dan payload hanya bisa divalidasi lewat Python
@@ -48,7 +93,7 @@ Langkah setiap perubahan skema:
   dol-parser: dua payload 10.7 lolos, empat payload lama (10.1) ditolak dengan alasan yang
   tepat (status lama, kolom `npwp`).
 
-### Diperbaiki: dampak **aman**, `SCHEMA_VERSION` tetap (tidak ada tabel/kolom/pilihan nilai yang berubah)
+### Diperbaiki (sejak 2 Nov): keputusan per baris ikut terhitung
 - View `nilai_terverifikasi`, `field_review_stale`, dan `document_review_status` kini membaca
   keputusan per baris dari grid verifikasi (10.7). Sebelumnya keputusan dengan Nama Field
   `Daftar Penawaran Harga[2]` tidak cocok dengan Nama Field sel mana pun
@@ -67,6 +112,7 @@ Base NocoDB tidak perlu dibuat ulang (NocoDB tidak memakai view). dol-parser
 `hitung_nilai_terverifikasi` mengikuti aturan yang sama. Diuji: `generated/schema.sql` dimuat
 ke PostgreSQL 18, lalu view dicoba dengan data contoh: baris disetujui, baris basi, baris
 tanpa satuan, keputusan sel yang menang atas baris, koreksi per baris, dan `[1]` vs `[10]`.
+
 
 ## [companion-2026.10.7] - 2026-10-16
 

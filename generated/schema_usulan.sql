@@ -1,7 +1,7 @@
 -- Delivery Ops Layer: tabel USULAN (status: ditunda)
--- Dibangkitkan dari dol_schema/model.py (versi companion-2026.10.7).
+-- Dibangkitkan dari dol_schema/model.py (versi companion-2026.11.1).
 -- Untuk dibahas bersama RPA & Network Engineer. Jalankan SETELAH schema.sql.
--- Tabel: bast, bast_party, bast_item, bast_condition, bast_draft, evidence_photo
+-- Tabel: bast, bast_party, bast_item, bast_condition, bast_draft
 
 -- BAST
 -- DITUNDA: dirancang bersama RPA (nomor & render) dan Network Engineer (lampiran) di workshop skema.
@@ -220,58 +220,6 @@ COMMENT ON COLUMN bast_draft.approved_at IS 'Waktu Disetujui';
 COMMENT ON COLUMN bast_draft.created_at IS 'Dibuat -- UTC';
 COMMENT ON COLUMN bast_draft.updated_at IS 'Diperbarui -- UTC, diperbarui trigger';
 
--- Foto Evidence
--- DITUNDA: usulan untuk disepakati dengan Network Engineer (dol-odk & dol-bast-compiler, hlm.
--- 15).
--- Lampiran wajib kontrak sering berupa DOKUMEN (BA uji terima, surat jalan), bukan foto -- bentuk tabel bukti perlu dibahas bersama.
--- Ditulis oleh: mesin (pipeline) · pemilik: Network Engineer
--- Kolom yang HANYA diisi PM: review_status, reviewed_by, reviewed_at, review_note
-CREATE TABLE IF NOT EXISTS evidence_photo (
-    id                         bigserial PRIMARY KEY,
-    odk_instance_id            text NOT NULL UNIQUE,
-    contract_item_id           integer NOT NULL REFERENCES contract_item(id) ON DELETE RESTRICT,
-    requirement_id             integer REFERENCES contract_requirement(id) ON DELETE RESTRICT,
-    component_label            text,
-    photo_type                 text NOT NULL,
-    serial_number              text,
-    photo_url                  text NOT NULL,
-    taken_at                   timestamptz NOT NULL,
-    gps_lat                    numeric(9,6),
-    gps_lon                    numeric(9,6),
-    auto_check_notes           text,
-    review_status              text NOT NULL DEFAULT 'pending',
-    reviewed_by                text,
-    reviewed_at                timestamptz,
-    review_note                text,
-    created_at                 timestamptz NOT NULL DEFAULT now(),
-    updated_at                 timestamptz NOT NULL DEFAULT now(),
-    CONSTRAINT evidence_photo_photo_type_valid CHECK (photo_type IN ('item', 'serial_label', 'installation', 'screenshot')),
-    CONSTRAINT evidence_photo_review_status_valid CHECK (review_status IN ('pending', 'approved', 'rejected'))
-);
-CREATE INDEX IF NOT EXISTS idx_evidence_photo_contract_item_id ON evidence_photo(contract_item_id);
-CREATE INDEX IF NOT EXISTS idx_evidence_photo_requirement_id ON evidence_photo(requirement_id);
-DROP TRIGGER IF EXISTS trg_evidence_photo_updated_at ON evidence_photo;
-CREATE TRIGGER trg_evidence_photo_updated_at BEFORE UPDATE ON evidence_photo
-    FOR EACH ROW EXECUTE FUNCTION set_updated_at();
-COMMENT ON TABLE evidence_photo IS 'Foto Evidence -- DITUNDA: usulan untuk disepakati dengan Network Engineer (dol-odk & dol-bast-compiler, hlm. 15). Lampiran wajib kontrak sering berupa DOKUMEN (BA uji terima, surat jalan), bukan foto -- bentuk tabel bukti perlu dibahas bersama.';
-COMMENT ON COLUMN evidence_photo.odk_instance_id IS 'ID Kiriman ODK -- sinkron ulang = pembaruan, bukan baris kembar';
-COMMENT ON COLUMN evidence_photo.contract_item_id IS 'ID Rincian Kontrak';
-COMMENT ON COLUMN evidence_photo.requirement_id IS 'ID Syarat Kontrak';
-COMMENT ON COLUMN evidence_photo.component_label IS 'Komponen -- mis. ''4 Unit Switch''';
-COMMENT ON COLUMN evidence_photo.photo_type IS 'Jenis Foto';
-COMMENT ON COLUMN evidence_photo.serial_number IS 'Nomor Seri';
-COMMENT ON COLUMN evidence_photo.photo_url IS 'Tautan Foto';
-COMMENT ON COLUMN evidence_photo.taken_at IS 'Waktu Foto';
-COMMENT ON COLUMN evidence_photo.gps_lat IS 'Lintang';
-COMMENT ON COLUMN evidence_photo.gps_lon IS 'Bujur';
-COMMENT ON COLUMN evidence_photo.auto_check_notes IS 'Catatan Cek Otomatis';
-COMMENT ON COLUMN evidence_photo.review_status IS 'Status Review';
-COMMENT ON COLUMN evidence_photo.reviewed_by IS 'Diperiksa Oleh';
-COMMENT ON COLUMN evidence_photo.reviewed_at IS 'Waktu Diperiksa';
-COMMENT ON COLUMN evidence_photo.review_note IS 'Catatan Review';
-COMMENT ON COLUMN evidence_photo.created_at IS 'Dibuat -- UTC';
-COMMENT ON COLUMN evidence_photo.updated_at IS 'Diperbarui -- UTC, diperbarui trigger';
-
 -- ---------------------------------------------------------------- penyusunan BAST (usulan)
 -- Rincian BAST: uraian, spesifikasi, harga DARI KONTRAK bila baris BAST menunjuk
 -- contract_item. Volume diambil dari BAST lebih dulu: serah terima parsial menyerahkan
@@ -288,23 +236,4 @@ FROM bast_item bi
 JOIN bast b                ON b.id = bi.bast_id
 LEFT JOIN contract_item ci ON ci.id = bi.contract_item_id;
 
--- Lampiran evidence: HANYA foto yang sudah disetujui PM, dikelompokkan per baris BoQ.
-CREATE OR REPLACE VIEW evidence_siap_lampiran AS
-SELECT ci.contract_id, ci.line_no, ci.description AS item_description,
-       ep.component_label, ep.photo_type, ep.serial_number,
-       ep.photo_url, ep.taken_at, ep.gps_lat, ep.gps_lon
-FROM evidence_photo ep
-JOIN contract_item ci ON ci.id = ep.contract_item_id
-WHERE ep.review_status = 'approved';
 
--- Checklist gabungan (hlm. 15): tiap lampiran wajib kontrak + status buktinya.
-CREATE OR REPLACE VIEW checklist_gabungan AS
-SELECT cr.contract_id, cr.line_no, cr.requirement_text, cr.clause_ref,
-       count(ep.id) FILTER (WHERE ep.review_status = 'approved') AS bukti_disetujui,
-       count(ep.id) FILTER (WHERE ep.review_status = 'pending')  AS bukti_menunggu,
-       CASE WHEN count(ep.id) FILTER (WHERE ep.review_status = 'approved') > 0
-            THEN 'terpenuhi' ELSE 'belum' END                     AS status
-FROM contract_requirement cr
-LEFT JOIN evidence_photo ep ON ep.requirement_id = cr.id
-WHERE cr.requirement_type = 'lampiran_wajib'
-GROUP BY cr.contract_id, cr.line_no, cr.requirement_text, cr.clause_ref;

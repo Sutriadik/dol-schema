@@ -1,5 +1,5 @@
 {
-  "schema_version": "companion-2026.10.7",
+  "schema_version": "companion-2026.11.1",
   "tables": {
     "document": {
       "title": "Dokumen",
@@ -18,7 +18,9 @@
           "options": [
             "kontrak",
             "sph",
-            "bast"
+            "bast",
+            "spph",
+            "ba_nego"
           ]
         },
         {
@@ -338,6 +340,19 @@
           "column_name": "remarks",
           "title": "Keterangan",
           "uidt": "LongText"
+        },
+        {
+          "column_name": "evidence_kind",
+          "title": "Jenis Bukti",
+          "uidt": "SingleSelect",
+          "options": [
+            "perangkat_ber_sn",
+            "material",
+            "lisensi",
+            "jasa",
+            "layanan_berkala"
+          ],
+          "description": "Diisi PM. diputuskan PM bersama Network: menentukan foto apa yang wajib (Aturan Evidence). Parser tidak mengisinya"
         }
       ]
     },
@@ -446,9 +461,256 @@
         }
       ]
     },
+    "procurement_request": {
+      "title": "Permintaan Pengadaan",
+      "description": "Satu paket kebutuhan barang/jasa yang dimintakan penawaran ke vendor. Lahir dari BoQ kontrak (pasca kontrak) atau dari estimasi tender (pra kontrak).",
+      "columns": [
+        {
+          "column_name": "request_number",
+          "title": "Nomor Permintaan",
+          "uidt": "SingleLineText",
+          "description": "dari numbering service (dol-numbering); kunci anti-dobel",
+          "pv": true
+        },
+        {
+          "column_name": "mybhakti_project_ref",
+          "title": "Rujukan Proyek MyBhakti",
+          "uidt": "SingleLineText",
+          "description": "poros konteks: pengadaan bisa ada sebelum kontrak terbit"
+        },
+        {
+          "column_name": "contract_id",
+          "title": "ID Kontrak",
+          "uidt": "Number",
+          "description": "kosong pada tahap pra-kontrak; diisi n8n/PM setelah kontrak terbit"
+        },
+        {
+          "column_name": "title",
+          "title": "Judul Permintaan",
+          "uidt": "SingleLineText"
+        },
+        {
+          "column_name": "sourcing_stage",
+          "title": "Tahap",
+          "uidt": "SingleSelect",
+          "options": [
+            "pra_kontrak",
+            "pasca_kontrak"
+          ]
+        },
+        {
+          "column_name": "status",
+          "title": "Status",
+          "uidt": "SingleSelect",
+          "options": [
+            "draf",
+            "spph_terkirim",
+            "penawaran_masuk",
+            "negosiasi",
+            "po_terbit",
+            "batal"
+          ],
+          "description": "digerakkan n8n; satu-satunya pengubah status"
+        },
+        {
+          "column_name": "requested_by",
+          "title": "Diminta Oleh",
+          "uidt": "SingleLineText"
+        },
+        {
+          "column_name": "mybhakti_po_ref",
+          "title": "Rujukan PO MyBhakti",
+          "uidt": "SingleLineText",
+          "description": "diisi n8n setelah PO terbit"
+        }
+      ]
+    },
+    "procurement_item": {
+      "title": "BoQ Permintaan",
+      "description": "Barang yang DIBELI (hlm. 7), dipisah dari Rincian Kontrak (barang yang dijual). Isi SPPH dan acuan banding harga.",
+      "columns": [
+        {
+          "column_name": "procurement_request_id",
+          "title": "ID Permintaan",
+          "uidt": "Number"
+        },
+        {
+          "column_name": "line_no",
+          "title": "No Urut",
+          "uidt": "Number"
+        },
+        {
+          "column_name": "item_name",
+          "title": "Nama Barang atau Jasa",
+          "uidt": "SingleLineText",
+          "pv": true
+        },
+        {
+          "column_name": "specification",
+          "title": "Spesifikasi",
+          "uidt": "LongText"
+        },
+        {
+          "column_name": "quantity",
+          "title": "Volume",
+          "uidt": "Decimal"
+        },
+        {
+          "column_name": "unit",
+          "title": "Satuan",
+          "uidt": "SingleLineText"
+        },
+        {
+          "column_name": "budget_unit_price",
+          "title": "HPS Satuan",
+          "uidt": "Currency",
+          "description": "harga perkiraan sendiri per satuan; pembanding penawaran vendor"
+        },
+        {
+          "column_name": "evidence_kind",
+          "title": "Jenis Bukti",
+          "uidt": "SingleSelect",
+          "options": [
+            "perangkat_ber_sn",
+            "material",
+            "lisensi",
+            "jasa",
+            "layanan_berkala"
+          ],
+          "description": "Diisi PM. diputuskan PM bersama Network; menentukan Aturan Evidence saat barang diterima"
+        }
+      ]
+    },
+    "contract_procurement_allocation": {
+      "title": "Alokasi Kontrak Permintaan",
+      "description": "Rekonsiliasi BoQ: barang beli mana yang memenuhi baris kontrak mana, berapa volume. Satu baris kontrak '1 Paket' bisa dipenuhi 5 jenis barang beli (temuan BAST A). Ditautkan PM; mesin hanya membaca.",
+      "columns": [
+        {
+          "column_name": "contract_item_id",
+          "title": "ID Rincian Kontrak",
+          "uidt": "Number",
+          "description": "Diisi PM."
+        },
+        {
+          "column_name": "procurement_item_id",
+          "title": "ID BoQ Permintaan",
+          "uidt": "Number",
+          "description": "Diisi PM."
+        },
+        {
+          "column_name": "allocated_quantity",
+          "title": "Volume Dialokasikan",
+          "uidt": "Decimal",
+          "description": "Diisi PM.",
+          "pv": true
+        },
+        {
+          "column_name": "linked_by",
+          "title": "Ditautkan Oleh",
+          "uidt": "SingleLineText",
+          "description": "Diisi PM."
+        },
+        {
+          "column_name": "note",
+          "title": "Catatan",
+          "uidt": "SingleLineText",
+          "description": "Diisi PM."
+        }
+      ]
+    },
+    "spph": {
+      "title": "SPPH",
+      "description": "Surat Permintaan Penawaran Harga ke SATU vendor. Isi redaksinya dicek PM sebelum dikirim (Disetujui Oleh); setelah terkirim tidak diubah, revisi = SPPH baru.",
+      "columns": [
+        {
+          "column_name": "spph_number",
+          "title": "Nomor SPPH",
+          "uidt": "SingleLineText",
+          "description": "dari numbering service; satu surat = satu vendor = satu nomor (template E)",
+          "pv": true
+        },
+        {
+          "column_name": "procurement_request_id",
+          "title": "ID Permintaan",
+          "uidt": "Number"
+        },
+        {
+          "column_name": "document_id",
+          "title": "ID Dokumen",
+          "uidt": "Number",
+          "description": "PDF SPPH hasil render, didaftarkan sebagai dokumen (doc_type spph) agar isi yang terkirim bisa direkonstruksi; snapshot, bukan tautan ke data hidup"
+        },
+        {
+          "column_name": "mybhakti_vendor_ref",
+          "title": "Rujukan Vendor MyBhakti",
+          "uidt": "SingleLineText",
+          "description": "diisi n8n"
+        },
+        {
+          "column_name": "vendor_name",
+          "title": "Nama Vendor",
+          "uidt": "SingleLineText"
+        },
+        {
+          "column_name": "vendor_email",
+          "title": "Email Vendor",
+          "uidt": "SingleLineText"
+        },
+        {
+          "column_name": "issue_date",
+          "title": "Tanggal Surat",
+          "uidt": "Date"
+        },
+        {
+          "column_name": "response_deadline",
+          "title": "Batas Balasan",
+          "uidt": "Date"
+        },
+        {
+          "column_name": "email_thread_id",
+          "title": "ID Thread Email",
+          "uidt": "SingleLineText",
+          "description": "Gmail threadId pengiriman; balasan di thread ini = calon SPH untuk SPPH ini. Thread hanya PETUNJUK relasi: n8n tetap mencocokkan vendor & nomor SPPH dirujuk"
+        },
+        {
+          "column_name": "email_message_id",
+          "title": "ID Pesan Email",
+          "uidt": "SingleLineText"
+        },
+        {
+          "column_name": "sent_at",
+          "title": "Waktu Kirim",
+          "uidt": "DateTime"
+        },
+        {
+          "column_name": "status",
+          "title": "Status",
+          "uidt": "SingleSelect",
+          "options": [
+            "draf",
+            "terkirim",
+            "dibalas",
+            "tidak_dibalas",
+            "ditutup"
+          ]
+        },
+        {
+          "column_name": "approved_by",
+          "title": "Disetujui Oleh",
+          "uidt": "SingleLineText",
+          "description": "Diisi PM."
+        },
+        {
+          "column_name": "approved_at",
+          "title": "Waktu Disetujui",
+          "uidt": "DateTime",
+          "description": "Diisi PM."
+        }
+      ]
+    },
     "sph": {
       "title": "SPH Vendor",
-      "description": "Surat penawaran harga dari vendor (rantai hulu) -- lahir dari kebutuhan kontrak.",
+      "description": "Surat penawaran harga (rantai hulu). Satu baris per dokumen; revisi vendor adalah baris baru yang menunjuk pendahulunya.",
       "columns": [
         {
           "column_name": "document_id",
@@ -466,6 +728,40 @@
           "title": "Rujukan Vendor MyBhakti",
           "uidt": "SingleLineText",
           "description": "diisi n8n"
+        },
+        {
+          "column_name": "spph_id",
+          "title": "ID SPPH",
+          "uidt": "Number",
+          "description": "diisi n8n dari thread email balasan; kosong bila SPH datang tanpa SPPH"
+        },
+        {
+          "column_name": "spph_number_ref_text",
+          "title": "Nomor SPPH Dirujuk",
+          "uidt": "SingleLineText",
+          "description": "dibaca parser dari kalimat 'Merujuk Surat Permintaan ... Nomor ...'. Bila berbeda dari SPPH yang ditautkan n8n -> tanda untuk PM"
+        },
+        {
+          "column_name": "direction",
+          "title": "Arah",
+          "uidt": "SingleSelect",
+          "options": [
+            "masuk_dari_vendor",
+            "keluar_ke_pelanggan"
+          ],
+          "description": "masuk_dari_vendor = penawaran ke BUT (bahan banding harga); keluar_ke_pelanggan = SPH terbitan BUT sendiri. Parser menandai bila penerbitnya BUT; n8n menimpa bila tahu lebih pasti"
+        },
+        {
+          "column_name": "revision_no",
+          "title": "Revisi Ke",
+          "uidt": "Number",
+          "description": "1 = penawaran pertama; naik tiap vendor mengirim revisi (setelah negosiasi)"
+        },
+        {
+          "column_name": "supersedes_sph_id",
+          "title": "Menggantikan SPH",
+          "uidt": "Number",
+          "description": "SPH revisi menunjuk penawaran sebelumnya; diisi n8n"
         },
         {
           "column_name": "sph_number",
@@ -500,6 +796,18 @@
           "title": "Nama Vendor",
           "uidt": "SingleLineText",
           "description": "penerbit SPH seperti tertulis"
+        },
+        {
+          "column_name": "vendor_address_text",
+          "title": "Alamat Vendor",
+          "uidt": "SingleLineText",
+          "description": "dari kop surat, apa adanya"
+        },
+        {
+          "column_name": "vendor_contact_text",
+          "title": "Kontak Vendor",
+          "uidt": "SingleLineText",
+          "description": "telepon/email dari kop surat"
         },
         {
           "column_name": "subtotal_value",
@@ -543,7 +851,7 @@
     },
     "sph_item": {
       "title": "Rincian SPH",
-      "description": "Baris penawaran vendor. Relasi ke barang yang dibeli (procurement item) untuk tabel banding harga dirancang di Bulan 5 -- belum ada di sini.",
+      "description": "Baris penawaran vendor. Banding harga = Rincian SPH dari beberapa vendor yang menunjuk BoQ Permintaan yang sama.",
       "columns": [
         {
           "column_name": "sph_id",
@@ -623,6 +931,490 @@
           "column_name": "remarks",
           "title": "Keterangan",
           "uidt": "LongText"
+        },
+        {
+          "column_name": "procurement_item_id",
+          "title": "ID BoQ Permintaan",
+          "uidt": "Number",
+          "description": "Diisi PM. barang permintaan yang ditawar baris ini; dasar tabel banding harga antar-vendor. Dicocokkan PM (nama item vendor jarang sama dengan nama permintaan); proses ulang parser tidak menyentuhnya"
+        }
+      ]
+    },
+    "negotiation": {
+      "title": "Negosiasi",
+      "description": "Satu ronde negosiasi atas satu penawaran. Hasilnya biasanya SPH revisi (baris sph baru dengan revision_no + 1) lalu PO di MyBhakti.",
+      "columns": [
+        {
+          "column_name": "sph_id",
+          "title": "ID SPH",
+          "uidt": "Number"
+        },
+        {
+          "column_name": "round_no",
+          "title": "Ronde",
+          "uidt": "Number"
+        },
+        {
+          "column_name": "document_id",
+          "title": "ID Dokumen",
+          "uidt": "Number",
+          "description": "BA Negosiasi (doc_type ba_nego) bila ada"
+        },
+        {
+          "column_name": "ba_nego_number",
+          "title": "Nomor BA Nego",
+          "uidt": "SingleLineText",
+          "pv": true
+        },
+        {
+          "column_name": "negotiation_date",
+          "title": "Tanggal Negosiasi",
+          "uidt": "Date"
+        },
+        {
+          "column_name": "initial_total",
+          "title": "Nilai Awal",
+          "uidt": "Currency"
+        },
+        {
+          "column_name": "agreed_total",
+          "title": "Nilai Disepakati",
+          "uidt": "Currency"
+        },
+        {
+          "column_name": "agreed_terms",
+          "title": "Ketentuan Disepakati",
+          "uidt": "SingleLineText"
+        },
+        {
+          "column_name": "status",
+          "title": "Status",
+          "uidt": "SingleSelect",
+          "options": [
+            "berjalan",
+            "disepakati",
+            "gagal"
+          ]
+        },
+        {
+          "column_name": "decided_by",
+          "title": "Diputuskan Oleh",
+          "uidt": "SingleLineText",
+          "description": "Diisi PM."
+        },
+        {
+          "column_name": "decided_at",
+          "title": "Waktu Diputuskan",
+          "uidt": "DateTime",
+          "description": "Diisi PM."
+        },
+        {
+          "column_name": "decision_note",
+          "title": "Catatan Keputusan",
+          "uidt": "SingleLineText",
+          "description": "Diisi PM."
+        }
+      ]
+    },
+    "site_visit": {
+      "title": "Kunjungan Lapangan",
+      "description": "Satu kiriman ODK = satu lokasi per kunjungan. Induk semua unit dan berkas bukti.",
+      "columns": [
+        {
+          "column_name": "odk_instance_id",
+          "title": "ID Kiriman ODK",
+          "uidt": "SingleLineText",
+          "description": "instanceID kiriman ODK Central; sinkron ulang memperbarui baris yang sama"
+        },
+        {
+          "column_name": "mybhakti_project_ref",
+          "title": "Rujukan Proyek MyBhakti",
+          "uidt": "SingleLineText",
+          "description": "dipilih teknisi dari daftar (Entity ODK yang diunggah n8n), bukan diketik"
+        },
+        {
+          "column_name": "contract_id",
+          "title": "ID Kontrak",
+          "uidt": "Number",
+          "description": "kosong bila kontrak belum ada (pengadaan pra-kontrak)"
+        },
+        {
+          "column_name": "activity_type",
+          "title": "Jenis Kegiatan",
+          "uidt": "SingleSelect",
+          "options": [
+            "pengadaan",
+            "instalasi",
+            "pemeliharaan"
+          ]
+        },
+        {
+          "column_name": "site_name",
+          "title": "Nama Lokasi",
+          "uidt": "SingleLineText",
+          "description": "BAST B mengelompokkan bukti per OPD",
+          "pv": true
+        },
+        {
+          "column_name": "gps_lat",
+          "title": "Lintang",
+          "uidt": "Decimal",
+          "description": "geopoint ODK saat kirim, bukan stempel foto"
+        },
+        {
+          "column_name": "gps_lon",
+          "title": "Bujur",
+          "uidt": "Decimal"
+        },
+        {
+          "column_name": "gps_accuracy_m",
+          "title": "Akurasi GPS Meter",
+          "uidt": "Decimal"
+        },
+        {
+          "column_name": "visited_at",
+          "title": "Waktu Kunjungan",
+          "uidt": "DateTime"
+        },
+        {
+          "column_name": "technician_name",
+          "title": "Teknisi",
+          "uidt": "SingleLineText"
+        },
+        {
+          "column_name": "pic_name",
+          "title": "PIC Lokasi",
+          "uidt": "SingleLineText"
+        },
+        {
+          "column_name": "technician_signature_url",
+          "title": "TTD Teknisi",
+          "uidt": "SingleLineText"
+        },
+        {
+          "column_name": "pic_signature_url",
+          "title": "TTD PIC",
+          "uidt": "SingleLineText"
+        },
+        {
+          "column_name": "odk_form_id",
+          "title": "ID Formulir ODK",
+          "uidt": "SingleLineText"
+        },
+        {
+          "column_name": "odk_form_version",
+          "title": "Versi Formulir ODK",
+          "uidt": "SingleLineText",
+          "description": "versi XLSForm saat kiriman dibuat; aturan evidence yang berlaku saat itu"
+        },
+        {
+          "column_name": "auto_check_notes",
+          "title": "Catatan Cek Otomatis",
+          "uidt": "LongText"
+        }
+      ]
+    },
+    "evidence_unit": {
+      "title": "Unit Evidence",
+      "description": "Satu unit yang dibuktikan: satu perangkat, satu roll, satu lisensi, satu periode. Verifikasi PM per unit, bukan per foto.",
+      "columns": [
+        {
+          "column_name": "site_visit_id",
+          "title": "ID Kunjungan",
+          "uidt": "Number"
+        },
+        {
+          "column_name": "odk_row_id",
+          "title": "ID Baris ODK",
+          "uidt": "SingleLineText",
+          "description": "id baris repeat-group di ODK; kunci anti-dobel"
+        },
+        {
+          "column_name": "procurement_item_id",
+          "title": "ID BoQ Permintaan",
+          "uidt": "Number",
+          "description": "barang yang diterima (BAST vendor)"
+        },
+        {
+          "column_name": "contract_item_id",
+          "title": "ID Rincian Kontrak",
+          "uidt": "Number",
+          "description": "baris kontrak yang dibuktikan (BAST pelanggan); minimal satu dari dua rujukan terisi, kecuali jasa tanpa BoQ"
+        },
+        {
+          "column_name": "component_label",
+          "title": "Komponen",
+          "uidt": "SingleLineText",
+          "description": "mis. 'Switch 24 port'",
+          "pv": true
+        },
+        {
+          "column_name": "serial_number",
+          "title": "Nomor Seri",
+          "uidt": "SingleLineText",
+          "description": "hasil scan barcode di ODK, bukan ketikan; diperiksa unik lintas proyek"
+        },
+        {
+          "column_name": "mac_address",
+          "title": "Alamat MAC",
+          "uidt": "SingleLineText"
+        },
+        {
+          "column_name": "brand_model",
+          "title": "Merek Model",
+          "uidt": "SingleLineText"
+        },
+        {
+          "column_name": "service_period",
+          "title": "Periode Layanan",
+          "uidt": "SingleLineText",
+          "description": "untuk layanan berkala, mis. '2026-03'"
+        },
+        {
+          "column_name": "auto_check_notes",
+          "title": "Catatan Cek Otomatis",
+          "uidt": "LongText"
+        },
+        {
+          "column_name": "review_status",
+          "title": "Status Review",
+          "uidt": "SingleSelect",
+          "options": [
+            "menunggu",
+            "diterima",
+            "ditolak"
+          ],
+          "description": "Diisi PM. ditolak = teknisi harus mengulang; alasannya di Catatan Review"
+        },
+        {
+          "column_name": "reviewed_by",
+          "title": "Diperiksa Oleh",
+          "uidt": "SingleLineText",
+          "description": "Diisi PM."
+        },
+        {
+          "column_name": "reviewed_at",
+          "title": "Waktu Diperiksa",
+          "uidt": "DateTime",
+          "description": "Diisi PM."
+        },
+        {
+          "column_name": "review_note",
+          "title": "Catatan Review",
+          "uidt": "LongText",
+          "description": "Diisi PM."
+        }
+      ]
+    },
+    "evidence_file": {
+      "title": "Berkas Evidence",
+      "description": "Satu foto atau dokumen dari lapangan. Lampiran wajib kontrak yang berupa dokumen (laporan bulanan, BA uji terima) masuk ke sini dengan Jenis Berkas dokumen/laporan.",
+      "columns": [
+        {
+          "column_name": "site_visit_id",
+          "title": "ID Kunjungan",
+          "uidt": "Number"
+        },
+        {
+          "column_name": "evidence_unit_id",
+          "title": "ID Unit Evidence",
+          "uidt": "Number",
+          "description": "kosong untuk foto kegiatan per lokasi (jasa instalasi)"
+        },
+        {
+          "column_name": "requirement_id",
+          "title": "ID Syarat Kontrak",
+          "uidt": "Number",
+          "description": "lampiran wajib kontrak yang dipenuhi berkas ini (BA uji terima, surat jalan)"
+        },
+        {
+          "column_name": "odk_attachment_name",
+          "title": "Nama Lampiran ODK",
+          "uidt": "SingleLineText",
+          "description": "kunci anti-dobel bersama ID Kunjungan",
+          "pv": true
+        },
+        {
+          "column_name": "shot_type",
+          "title": "Jenis Berkas",
+          "uidt": "SingleSelect",
+          "options": [
+            "label_kardus",
+            "label_sn",
+            "kelengkapan",
+            "terpasang",
+            "proses_pasang",
+            "hasil_uji",
+            "lokasi_luas",
+            "bersama_pic",
+            "screenshot",
+            "laporan",
+            "dokumen"
+          ]
+        },
+        {
+          "column_name": "file_url",
+          "title": "Tautan Berkas",
+          "uidt": "SingleLineText",
+          "description": "object storage (S3/MinIO/Drive), bukan lampiran NocoDB; URL tidak publik"
+        },
+        {
+          "column_name": "file_sha256",
+          "title": "Sidik Berkas",
+          "uidt": "SingleLineText",
+          "description": "berkas yang sama di dua unit terlihat"
+        },
+        {
+          "column_name": "mime_type",
+          "title": "Tipe Berkas",
+          "uidt": "SingleLineText"
+        },
+        {
+          "column_name": "file_size_bytes",
+          "title": "Ukuran Byte",
+          "uidt": "Number"
+        },
+        {
+          "column_name": "taken_at",
+          "title": "Waktu Ambil",
+          "uidt": "DateTime",
+          "description": "EXIF bila ada, else waktu kirim"
+        },
+        {
+          "column_name": "exif_lat",
+          "title": "Lintang EXIF",
+          "uidt": "Decimal",
+          "description": "sering kosong: aplikasi pesan membuang EXIF"
+        },
+        {
+          "column_name": "exif_lon",
+          "title": "Bujur EXIF",
+          "uidt": "Decimal"
+        },
+        {
+          "column_name": "decoded_sn",
+          "title": "SN Terbaca dari Foto",
+          "uidt": "SingleLineText",
+          "description": "hasil decode barcode, dibandingkan dengan Nomor Seri unit (deterministik)"
+        },
+        {
+          "column_name": "sharpness_score",
+          "title": "Skor Ketajaman",
+          "uidt": "Decimal",
+          "description": "variance of Laplacian; rendah = calon buram, PM yang memutuskan"
+        },
+        {
+          "column_name": "auto_check_notes",
+          "title": "Catatan Cek Otomatis",
+          "uidt": "LongText"
+        },
+        {
+          "column_name": "review_status",
+          "title": "Status Review",
+          "uidt": "SingleSelect",
+          "options": [
+            "menunggu",
+            "diterima",
+            "ditolak"
+          ],
+          "description": "Diisi PM. ditolak = teknisi harus mengulang; alasannya di Catatan Review"
+        },
+        {
+          "column_name": "reviewed_by",
+          "title": "Diperiksa Oleh",
+          "uidt": "SingleLineText",
+          "description": "Diisi PM."
+        },
+        {
+          "column_name": "reviewed_at",
+          "title": "Waktu Diperiksa",
+          "uidt": "DateTime",
+          "description": "Diisi PM."
+        },
+        {
+          "column_name": "review_note",
+          "title": "Catatan Review",
+          "uidt": "LongText",
+          "description": "Diisi PM."
+        }
+      ]
+    },
+    "evidence_rule": {
+      "title": "Aturan Evidence",
+      "description": "Foto apa yang wajib, berapa, per apa -- sebagai DATA yang dirawat Network Engineer. Dipakai n8n/compiler untuk cek kelengkapan dan oleh XLSForm sebagai pilihan.",
+      "columns": [
+        {
+          "column_name": "activity_type",
+          "title": "Jenis Kegiatan",
+          "uidt": "SingleSelect",
+          "options": [
+            "pengadaan",
+            "instalasi",
+            "pemeliharaan"
+          ],
+          "description": "Diisi PM."
+        },
+        {
+          "column_name": "evidence_kind",
+          "title": "Jenis Bukti",
+          "uidt": "SingleSelect",
+          "options": [
+            "perangkat_ber_sn",
+            "material",
+            "lisensi",
+            "jasa",
+            "layanan_berkala"
+          ],
+          "description": "Diisi PM. kosong = aturan per lokasi yang berlaku untuk semua jenis barang"
+        },
+        {
+          "column_name": "shot_type",
+          "title": "Jenis Berkas",
+          "uidt": "SingleSelect",
+          "options": [
+            "label_kardus",
+            "label_sn",
+            "kelengkapan",
+            "terpasang",
+            "proses_pasang",
+            "hasil_uji",
+            "lokasi_luas",
+            "bersama_pic",
+            "screenshot",
+            "laporan",
+            "dokumen"
+          ],
+          "description": "Diisi PM.",
+          "pv": true
+        },
+        {
+          "column_name": "scope",
+          "title": "Berlaku Per",
+          "uidt": "SingleSelect",
+          "options": [
+            "unit",
+            "lokasi",
+            "periode"
+          ],
+          "description": "Diisi PM."
+        },
+        {
+          "column_name": "min_count",
+          "title": "Jumlah Minimal",
+          "uidt": "Number",
+          "description": "Diisi PM."
+        },
+        {
+          "column_name": "guidance",
+          "title": "Panduan",
+          "uidt": "SingleLineText",
+          "description": "Diisi PM. kalimat untuk teknisi di formulir ODK"
+        },
+        {
+          "column_name": "active",
+          "title": "Aktif",
+          "uidt": "Number",
+          "description": "Diisi PM."
         }
       ]
     },

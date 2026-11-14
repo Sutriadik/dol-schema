@@ -44,8 +44,8 @@ menerjemahkan dengan `to_nocodb_record()` (Python) atau `columns[].label` di `sc
 
 | Status | Arti | Tabel |
 |---|---|---|
-| **berlaku** | disepakati, dibuat di NocoDB | Dokumen, Kontrak, Pihak Kontrak, Rincian Kontrak, Syarat Kontrak, Ketentuan Pembayaran, SPH Vendor, Rincian SPH, Hasil Ekstraksi, Keputusan PM (+ Riwayat Pemrosesan, hanya PostgreSQL) |
-| **ditunda** | usulan, menunggu kesepakatan tim | BAST, Pihak BAST, Rincian BAST, Kondisi BAST, Draf BAST (bersama RPA); Foto Evidence (bersama Network Engineer) |
+| **berlaku** | disepakati atau ditetapkan AI Engineer agar base bisa disiapkan; dibuat di NocoDB | Dokumen, Kontrak, Pihak Kontrak, Rincian Kontrak, Syarat Kontrak, Ketentuan Pembayaran, **Permintaan Pengadaan, BoQ Permintaan, Alokasi Kontrak Permintaan, SPPH, Negosiasi** (RPA), SPH Vendor, Rincian SPH, **Kunjungan Lapangan, Unit Evidence, Berkas Evidence, Aturan Evidence** (Network), Hasil Ekstraksi, Keputusan PM (+ Riwayat Pemrosesan, hanya PostgreSQL) |
+| **ditunda** | usulan, menunggu kesepakatan tim | BAST, Pihak BAST, Rincian BAST, Kondisi BAST, Draf BAST (bersama RPA: nomor, render, checker) |
 
 BAST pelanggan bersumber dari kontrak (briefing hlm. 10). Selama tabel kontrak lengkap dan
 terverifikasi PM, penyusun BAST cukup membaca view `nilai_terverifikasi`; tabel BAST tidak
@@ -61,9 +61,10 @@ perlu ada lebih dulu.
 - per kolom `label`: judul NocoDB, dipakai sebagai kunci saat mengirim.
 - blok `conventions`: aturan yang berlaku untuk setiap pengirim.
 
-**Network Engineer (ODK, compiler lampiran)**: tabel usulan `evidence_photo` di
-`generated/schema_usulan.sql`. Pertanyaan terbuka untuk dibahas: lampiran wajib kontrak
-sering berupa dokumen (BA uji terima, surat jalan), bukan foto.
+**Network Engineer (ODK, compiler lampiran)**: tabel `site_visit`, `evidence_unit`,
+`evidence_file`, `evidence_rule` di `schema.sql` (berlaku sejak 2026.11.1). Aturan foto diisi
+sebagai DATA di Aturan Evidence; kelengkapan dan gerbang BAST dihitung view `kelengkapan_unit`
+dan `kesiapan_bast`. Kontrak ODK <-> NocoDB: `dol-parser/docs/KONTRAK_ODK_NOCODB.md`.
 
 **PM (NocoDB)**: lihat bagian "Cara PM memakai tabel ini" di `generated/KAMUS_DATA.md`.
 
