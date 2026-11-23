@@ -426,7 +426,7 @@
         {
           "column_name": "term_text",
           "title": "Isi Ketentuan",
-          "uidt": "SingleLineText",
+          "uidt": "LongText",
           "description": "kalimat apa adanya",
           "pv": true
         },
@@ -439,7 +439,7 @@
         {
           "column_name": "amount",
           "title": "Nilai Termin",
-          "uidt": "Decimal",
+          "uidt": "Currency",
           "description": "hanya bila baris menyebut satu termin dengan tepat satu nominal Rp. Tidak pernah dihitung dari persentase atau dibagi dari total"
         },
         {
@@ -613,7 +613,7 @@
         {
           "column_name": "note",
           "title": "Catatan",
-          "uidt": "SingleLineText",
+          "uidt": "LongText",
           "description": "Diisi PM."
         }
       ]
@@ -800,7 +800,7 @@
         {
           "column_name": "vendor_address_text",
           "title": "Alamat Vendor",
-          "uidt": "SingleLineText",
+          "uidt": "LongText",
           "description": "dari kop surat, apa adanya"
         },
         {
@@ -984,7 +984,7 @@
         {
           "column_name": "agreed_terms",
           "title": "Ketentuan Disepakati",
-          "uidt": "SingleLineText"
+          "uidt": "LongText"
         },
         {
           "column_name": "status",
@@ -1011,7 +1011,7 @@
         {
           "column_name": "decision_note",
           "title": "Catatan Keputusan",
-          "uidt": "SingleLineText",
+          "uidt": "LongText",
           "description": "Diisi PM."
         }
       ]
@@ -1352,7 +1352,7 @@
             "instalasi",
             "pemeliharaan"
           ],
-          "description": "Diisi PM."
+          "description": "Diisi Network Engineer."
         },
         {
           "column_name": "evidence_kind",
@@ -1365,7 +1365,7 @@
             "jasa",
             "layanan_berkala"
           ],
-          "description": "Diisi PM. kosong = aturan per lokasi yang berlaku untuk semua jenis barang"
+          "description": "Diisi Network Engineer. kosong = aturan per lokasi yang berlaku untuk semua jenis barang"
         },
         {
           "column_name": "shot_type",
@@ -1384,7 +1384,7 @@
             "laporan",
             "dokumen"
           ],
-          "description": "Diisi PM.",
+          "description": "Diisi Network Engineer.",
           "pv": true
         },
         {
@@ -1396,25 +1396,25 @@
             "lokasi",
             "periode"
           ],
-          "description": "Diisi PM."
+          "description": "Diisi Network Engineer."
         },
         {
           "column_name": "min_count",
           "title": "Jumlah Minimal",
           "uidt": "Number",
-          "description": "Diisi PM."
+          "description": "Diisi Network Engineer."
         },
         {
           "column_name": "guidance",
           "title": "Panduan",
-          "uidt": "SingleLineText",
-          "description": "Diisi PM. kalimat untuk teknisi di formulir ODK"
+          "uidt": "LongText",
+          "description": "Diisi Network Engineer. kalimat untuk teknisi di formulir ODK"
         },
         {
           "column_name": "active",
           "title": "Aktif",
           "uidt": "Number",
-          "description": "Diisi PM."
+          "description": "Diisi Network Engineer."
         }
       ]
     },

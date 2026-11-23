@@ -1,0 +1,56 @@
+name: CI dol-schema
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  cek-dan-tes:
+    name: Skema, Gaya, & PostgreSQL (${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: dol
+          POSTGRES_PASSWORD: dol
+          POSTGRES_DB: dol
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Pasang paket & alat uji
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client
+          python -m pip install --upgrade pip
+          pip install pytest ruff jsonschema
+          pip install -e .
+
+      - name: Pastikan artefak generated/ sesuai model.py
+        run: python -m dol_schema --check
+
+      - name: Cek gaya kode (ruff)
+        run: |
+          ruff check dol_schema tests
+          ruff format --check dol_schema tests
+
+      - name: Jalankan semua tes (termasuk PostgreSQL nyata)
+        env:
+          PG_TEST_DSN: postgresql://dol:dol@localhost:5432/dol
+        run: python -m pytest -q -rs tests

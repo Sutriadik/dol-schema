@@ -139,6 +139,7 @@
             "integer",
             "null"
           ],
+          "exclusiveMinimum": 0,
           "title": "Jumlah Halaman"
         },
         "markdown": {
@@ -299,6 +300,7 @@
             "number",
             "null"
           ],
+          "minimum": 0,
           "title": "Nilai Kontrak",
           "description": "total termasuk PPN bila dokumen menyebutnya begitu"
         },
@@ -307,6 +309,7 @@
             "number",
             "null"
           ],
+          "minimum": 0,
           "title": "Subtotal"
         },
         "vat_value": {
@@ -314,6 +317,7 @@
             "number",
             "null"
           ],
+          "minimum": 0,
           "title": "Nilai PPN"
         },
         "vat_percentage": {
@@ -467,6 +471,7 @@
         },
         "line_no": {
           "type": "integer",
+          "exclusiveMinimum": 0,
           "title": "No Urut",
           "description": "urutan baca di dokumen"
         },
@@ -493,6 +498,7 @@
             "number",
             "null"
           ],
+          "minimum": 0,
           "title": "Volume"
         },
         "unit": {
@@ -514,6 +520,7 @@
             "number",
             "null"
           ],
+          "minimum": 0,
           "title": "Harga Satuan",
           "description": "selalu dikonfirmasi PM (hlm. 20)"
         },
@@ -522,6 +529,7 @@
             "number",
             "null"
           ],
+          "minimum": 0,
           "title": "Jumlah Harga"
         },
         "charge_type": {
@@ -565,6 +573,7 @@
         },
         "line_no": {
           "type": "integer",
+          "exclusiveMinimum": 0,
           "title": "No Urut"
         },
         "requirement_type": {
@@ -630,6 +639,7 @@
         },
         "line_no": {
           "type": "integer",
+          "exclusiveMinimum": 0,
           "title": "No Urut",
           "description": "urutan di daftar Ketentuan Pembayaran dokumen"
         },
@@ -651,6 +661,7 @@
             "number",
             "null"
           ],
+          "minimum": 0,
           "title": "Nilai Termin",
           "description": "hanya bila baris menyebut satu termin dengan tepat satu nominal Rp. Tidak pernah dihitung dari persentase atau dibagi dari total"
         },
@@ -776,6 +787,7 @@
         },
         "line_no": {
           "type": "integer",
+          "exclusiveMinimum": 0,
           "title": "No Urut"
         },
         "item_name": {
@@ -794,6 +806,7 @@
             "number",
             "null"
           ],
+          "minimum": 0,
           "title": "Volume"
         },
         "unit": {
@@ -808,6 +821,7 @@
             "number",
             "null"
           ],
+          "minimum": 0,
           "title": "HPS Satuan",
           "description": "harga perkiraan sendiri per satuan; pembanding penawaran vendor"
         },
@@ -980,6 +994,7 @@
         },
         "revision_no": {
           "type": "integer",
+          "exclusiveMinimum": 0,
           "title": "Revisi Ke",
           "description": "1 = penawaran pertama; naik tiap vendor mengirim revisi (setelah negosiasi)"
         },
@@ -1058,6 +1073,7 @@
             "number",
             "null"
           ],
+          "minimum": 0,
           "title": "Subtotal"
         },
         "vat_percentage": {
@@ -1073,6 +1089,7 @@
             "number",
             "null"
           ],
+          "minimum": 0,
           "title": "Nilai PPN"
         },
         "total_price": {
@@ -1080,6 +1097,7 @@
             "number",
             "null"
           ],
+          "minimum": 0,
           "title": "Total Penawaran",
           "description": "grand total"
         },
@@ -1136,6 +1154,7 @@
         },
         "line_no": {
           "type": "integer",
+          "exclusiveMinimum": 0,
           "title": "No Urut",
           "description": "urutan baca, bukan kolom 'No' di dokumen"
         },
@@ -1176,6 +1195,7 @@
             "number",
             "null"
           ],
+          "minimum": 0,
           "title": "Volume"
         },
         "unit": {
@@ -1197,6 +1217,7 @@
             "number",
             "null"
           ],
+          "minimum": 0,
           "title": "Harga Satuan",
           "description": "selalu dikonfirmasi PM (hlm. 20)"
         },
@@ -1205,6 +1226,7 @@
             "number",
             "null"
           ],
+          "minimum": 0,
           "title": "Jumlah Harga"
         },
         "charge_type": {
@@ -1228,11 +1250,6 @@
           "type": "string",
           "title": "Rujukan sph",
           "description": "Nilai kunci induk; pengirim menukarnya dengan Id sph.id."
-        },
-        "_procurement_item_ref": {
-          "type": "string",
-          "title": "Rujukan procurement_item",
-          "description": "Nilai kunci induk; pengirim menukarnya dengan Id procurement_item.id."
         }
       },
       "required": [
@@ -1253,6 +1270,7 @@
         },
         "round_no": {
           "type": "integer",
+          "exclusiveMinimum": 0,
           "title": "Ronde"
         },
         "document_id": {
@@ -1283,6 +1301,7 @@
             "number",
             "null"
           ],
+          "minimum": 0,
           "title": "Nilai Awal"
         },
         "agreed_total": {
@@ -1290,6 +1309,7 @@
             "number",
             "null"
           ],
+          "minimum": 0,
           "title": "Nilai Disepakati"
         },
         "agreed_terms": {
@@ -1383,6 +1403,7 @@
             "number",
             "null"
           ],
+          "minimum": 0,
           "title": "Akurasi GPS Meter"
         },
         "visited_at": {
@@ -1622,6 +1643,7 @@
             "integer",
             "null"
           ],
+          "minimum": 0,
           "title": "Ukuran Byte"
         },
         "taken_at": {
@@ -1661,6 +1683,7 @@
             "number",
             "null"
           ],
+          "minimum": 0,
           "title": "Skor Ketajaman",
           "description": "variance of Laplacian; rendah = calon buram, PM yang memutuskan"
         },

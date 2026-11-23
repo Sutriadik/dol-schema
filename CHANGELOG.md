@@ -93,6 +93,25 @@ berkas untuk foto & dokumen), 2b (daftar BoQ sebagai Entity ODK), 2e (satu baris
   dol-parser: dua payload 10.7 lolos, empat payload lama (10.1) ditolak dengan alasan yang
   tepat (status lama, kolom `npwp`).
 
+### Diperbaiki: view gerbang BAST, `payload.schema.json`, `validate_payload`, dan metadata NocoDB
+- View `kesiapan_bast` & `kelengkapan_unit`: field berkeputusan `ditolak` atau koreksi per baris
+  tidak lagi lolos gerbang sebagai `siap`; unit dengan `evidence_kind` kosong tidak lagi lolos
+  diam-diam; aturan `scope = 'periode'` ikut dihitung; view baru `kelengkapan_lokasi` memeriksa
+  aturan `scope = 'lokasi'` termasuk pekerjaan `jasa`.
+- `evidence_rule`: `UNIQUE NULLS NOT DISTINCT` pada `(activity_type, evidence_kind, shot_type)`
+  supaya aturan per lokasi (`evidence_kind` NULL) tidak bisa ganda; label penulis/keterangan
+  diubah ke `Network Engineer`, bukan PM.
+- `payload.schema.json`: placeholder `_procurement_item_ref` (kolom manusia `sph_item`) dibuang
+  dari skema mesin; constraint `> 0`, `>= 0`, dan `IN (0, 1)` diterjemahkan ke
+  `exclusiveMinimum` / `minimum` / `enum`.
+- `validate_payload`: menolak placeholder `_...` yang tidak dikenal atau milik PM, memvalidasi
+  kalender `date`/`timestamptz`, memeriksa duplikat kolom `unique=True`, dan me-resolve `_ref`
+  saat memeriksa `unique_together` (sehingga dua kontrak di satu payload dengan `line_no=1` tidak
+  false positive).
+- `nocodb_fields.json` & `pyproject.toml`: enam kolom prosa baru (`term_text`, `agreed_terms`,
+  `decision_note`, `guidance`, `note`, `vendor_address_text`) menjadi `LongText`,
+  `contract_payment_term.amount` menjadi `Currency`, dan versi paket diselaraskan ke `2026.11.1`.
+
 ### Diperbaiki (sejak 2 Nov): keputusan per baris ikut terhitung
 - View `nilai_terverifikasi`, `field_review_stale`, dan `document_review_status` kini membaca
   keputusan per baris dari grid verifikasi (10.7). Sebelumnya keputusan dengan Nama Field

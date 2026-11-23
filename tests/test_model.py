@@ -301,3 +301,313 @@ def test_satu_kiriman_odk_boleh_punya_banyak_berkas():
     assert table("site_visit").column("odk_instance_id").unique
     assert not table("evidence_file").column("site_visit_id").unique
     assert ("site_visit_id", "odk_attachment_name") in table("evidence_file").unique_together
+
+
+# perapian & kontrak integrasi (Batch 1)
+def test_versi_pyproject_dan_changelog_sesuai_schema_version():
+    import tomllib
+    from pathlib import Path
+
+    akar = Path(__file__).resolve().parent.parent
+    pyproject = tomllib.loads((akar / "pyproject.toml").read_text(encoding="utf-8"))
+    assert pyproject["project"]["version"] == SCHEMA_VERSION.removeprefix("companion-")
+    changelog = (akar / "CHANGELOG.md").read_text(encoding="utf-8")
+    assert f"## [{SCHEMA_VERSION}]" in changelog
+
+
+def test_payload_schema_json_tidak_membocorkan_ref_kolom_pm_dan_memuat_batas_angka():
+    from dol_schema import to_json_schema
+
+    s = to_json_schema()
+    assert "evidence_rule" not in s["$defs"]
+    assert "_procurement_item_ref" not in s["$defs"]["sph_item"]["properties"]
+    assert s["$defs"]["document"]["properties"]["page_count"]["exclusiveMinimum"] == 0
+    assert s["$defs"]["contract_item"]["properties"]["quantity"]["minimum"] == 0
+
+    jsonschema = pytest.importorskip("jsonschema")
+    v = jsonschema.Draft202012Validator(s)
+    bocor_pm = {
+        "document": [
+            {
+                "content_hash": "doc-1",
+                "doc_type": "sph",
+                "source_filename": "a.pdf",
+                "page_count": 0,
+            }
+        ],
+        "sph_item": [{"_sph_ref": "doc-1", "_procurement_item_ref": "p1", "line_no": 1}],
+    }
+    galat = [str(e.message) for e in v.iter_errors(bocor_pm)]
+    assert len(galat) >= 2
+
+
+def test_validate_payload_menolak_ref_tak_dikenal_tanggal_palsu_dan_duplikat_unik():
+    masalah = validate_payload(
+        {
+            "document": [
+                {
+                    "content_hash": "doc-1",
+                    "doc_type": "kontrak",
+                    "source_filename": "k1.pdf",
+                    "page_count": 1,
+                },
+                {
+                    "content_hash": "doc-1",
+                    "doc_type": "kontrak",
+                    "source_filename": "k2.pdf",
+                    "page_count": 1,
+                },
+            ],
+            "contract": [
+                {"_document_ref": "doc-1", "_dokumen_ref": "salah", "contract_date": "2026-02-30"}
+            ],
+            "sph_item": [{"_sph_ref": "s1", "_procurement_item_ref": "pm-1", "line_no": 1}],
+            "extraction_run": [{"_document_ref": "doc-1", "started_at": "bukan-waktu"}],
+        }
+    )
+    teks = "\n".join(masalah)
+    assert "duplikat pada UNIQUE = 'doc-1'" in teks
+    assert "_dokumen_ref: rujukan tidak dikenal" in teks
+    assert "_procurement_item_ref: rujukan kolom milik PM" in teks
+    assert "contract_date: tipe date" in teks
+    assert "started_at: tipe timestamptz" in teks
+
+    # Dua kontrak di satu payload dengan line_no=1 masing-masing harus sah,
+    # sedangkan line_no=1 dua kali di kontrak yang sama ditolak.
+    dua_kontrak_sah = validate_payload(
+        {
+            "contract_item": [
+                {"_contract_ref": "k1", "line_no": 1, "description": "Item A"},
+                {"_contract_ref": "k2", "line_no": 1, "description": "Item B"},
+            ]
+        }
+    )
+    assert dua_kontrak_sah == []
+    satu_kontrak_dobel = validate_payload(
+        {
+            "contract_item": [
+                {"_contract_ref": "k1", "line_no": 1, "description": "Item A"},
+                {"_contract_ref": "k1", "line_no": 1, "description": "Item B"},
+            ]
+        }
+    )
+    assert any("duplikat pada UNIQUE ('contract_id', 'line_no')" in m for m in satu_kontrak_dobel)
+
+
+def test_export_nocodb_kolom_prosa_amount_dan_pemilik_evidence_rule():
+    tables = to_nocodb_fields()["tables"]
+    termin = {c["column_name"]: c for c in tables["contract_payment_term"]["columns"]}
+    assert termin["term_text"]["uidt"] == "LongText"
+    assert termin["amount"]["uidt"] == "Currency"
+
+    nego = {c["column_name"]: c for c in tables["negotiation"]["columns"]}
+    assert nego["agreed_terms"]["uidt"] == "LongText"
+    assert nego["decision_note"]["uidt"] == "LongText"
+
+    alokasi = {c["column_name"]: c for c in tables["contract_procurement_allocation"]["columns"]}
+    assert alokasi["note"]["uidt"] == "LongText"
+    assert (
+        next(c for c in tables["sph"]["columns"] if c["column_name"] == "vendor_address_text")[
+            "uidt"
+        ]
+        == "LongText"
+    )
+
+    aturan = {c["column_name"]: c for c in tables["evidence_rule"]["columns"]}
+    assert aturan["guidance"]["uidt"] == "LongText"
+    assert aturan["shot_type"]["description"].startswith("Diisi Network Engineer")
+
+
+def test_view_kelengkapan_lokasi_dan_gerbang_kesiapan_bast_di_ddl():
+    sql = generate_ddl()
+    assert "CREATE OR REPLACE VIEW kelengkapan_lokasi AS" in sql
+    assert "UNIQUE NULLS NOT DISTINCT (activity_type, evidence_kind, shot_type)" in sql
+    assert "Ditulis oleh: MANUSIA (Network Engineer)" in sql
+    isi_gerbang = sql.split("CREATE OR REPLACE VIEW kesiapan_bast AS")[1].split(";")[0]
+    assert "nilai_terverifikasi" in isi_gerbang
+    assert "kelengkapan_lokasi" in isi_gerbang
+
+
+def test_integrasi_postgresql_view_gerbang_bast():
+    import os
+    import shutil
+    import subprocess
+    import tempfile
+    from pathlib import Path
+
+    psql = shutil.which("psql")
+    if not psql:
+        pytest.skip("psql tidak terpasang")
+
+    akar = Path(__file__).resolve().parent.parent
+    dsn = os.getenv("PG_TEST_DSN")
+    tmp_ctx = None
+    sock_dir = None
+
+    def jalankan_sql(target_dsn: str, sql: str, cek: bool = True) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            [psql, target_dsn, "-X", "-t", "-A", "-v", "ON_ERROR_STOP=1", "-c", sql],
+            capture_output=True,
+            text=True,
+            check=cek,
+        )
+
+    try:
+        if not dsn:
+            initdb, pg_ctl = shutil.which("initdb"), shutil.which("pg_ctl")
+            if not (initdb and pg_ctl):
+                pytest.skip("PG_TEST_DSN kosong dan initdb/pg_ctl tidak tersedia")
+            tmp_ctx = tempfile.TemporaryDirectory(dir="/tmp", prefix="dolpg-")
+            base = Path(tmp_ctx.name)
+            data_dir, sock_dir = base / "data", base / "sock"
+            sock_dir.mkdir()
+            r_init = subprocess.run(
+                [initdb, "-D", str(data_dir), "-U", "postgres", "-A", "trust"],
+                capture_output=True,
+                text=True,
+            )
+            if r_init.returncode != 0:
+                pytest.skip(f"initdb tidak dapat dijalankan: {r_init.stderr[:120]}")
+            r_start = subprocess.run(
+                [
+                    pg_ctl,
+                    "-D",
+                    str(data_dir),
+                    "-l",
+                    str(base / "pg.log"),
+                    "-o",
+                    f"-k {sock_dir} -h ''",
+                    "start",
+                ],
+                capture_output=True,
+                text=True,
+            )
+            if r_start.returncode != 0:
+                pytest.skip(f"pg_ctl start gagal di lingkungan ini: {r_start.stderr[:120]}")
+            dsn = f"postgresql://postgres@localhost/postgres?host={sock_dir}"
+
+        for ddl_path in (
+            akar / "generated" / "schema.sql",
+            akar / "generated" / "schema_usulan.sql",
+        ):
+            subprocess.run(
+                [psql, dsn, "-X", "-v", "ON_ERROR_STOP=1", "-f", str(ddl_path)],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+
+        # Bersihkan data uji jika memakai DB CI yang dipakai bersama, lalu muat skenario uji.
+        jalankan_sql(
+            dsn,
+            """
+            TRUNCATE field_review, extracted_field, evidence_file, evidence_unit,
+                     evidence_rule, site_visit, contract_requirement, contract_item,
+                     contract, document RESTART IDENTITY CASCADE;
+            INSERT INTO document(content_hash, doc_type, source_filename, page_count)
+            VALUES ('doc-pg-1', 'kontrak', 'spk.pdf', 3);
+            INSERT INTO contract(document_id, contract_number) VALUES (1, 'K/001/2026');
+            INSERT INTO extracted_field(document_id, field_path, ai_value_text, system_status)
+            VALUES (1, 'Nomor Kontrak', 'K/001/2026', 'bukti_kuat'),
+                   (1, 'Nama Pekerjaan', 'Instalasi Jasa', 'perlu_dicek');
+            INSERT INTO field_review(
+                document_id, field_path, decision, reviewed_ai_value_text, reviewed_by
+            )
+            VALUES (1, 'Nomor Kontrak', 'benar', 'K/001/2026', 'PM'),
+                   (1, 'Nama Pekerjaan', 'ditolak', 'Instalasi Jasa', 'PM');
+            """,
+        )
+        assert (
+            jalankan_sql(
+                dsn,
+                "SELECT status || ':' || field_belum_final FROM kesiapan_bast WHERE contract_id=1;",
+            ).stdout.strip()
+            == "kontrak_belum_diverifikasi:1"
+        )
+
+        # Koreksi field yang ditolak -> kontrak terverifikasi, tapi item belum punya evidence_kind.
+        jalankan_sql(
+            dsn,
+            """
+            UPDATE field_review
+               SET decision = 'dikoreksi', final_value_text = 'Instalasi Jasa Baru'
+             WHERE document_id = 1 AND field_path = 'Nama Pekerjaan';
+            INSERT INTO contract_item(contract_id, line_no, description)
+            VALUES (1, 1, 'Jasa Instalasi');
+            INSERT INTO site_visit(
+                odk_instance_id, contract_id, activity_type, site_name, visited_at
+            )
+            VALUES ('uuid-1', 1, 'instalasi', 'Lokasi A', '2026-11-15T10:00:00Z');
+            INSERT INTO evidence_unit(site_visit_id, odk_row_id, contract_item_id, review_status)
+            VALUES (1, 'uuid-1/u1', 1, 'diterima');
+            """,
+        )
+        assert (
+            jalankan_sql(
+                dsn, "SELECT status FROM kesiapan_bast WHERE contract_id=1;"
+            ).stdout.strip()
+            == "evidence_belum_lengkap"
+        )
+        assert (
+            jalankan_sql(
+                dsn, "SELECT terpenuhi FROM kelengkapan_unit WHERE evidence_unit_id=1;"
+            ).stdout.strip()
+            == "f"
+        )
+
+        # Aturan lokasi dengan evidence_kind NULL tidak boleh bisa dimasukkan ganda.
+        jalankan_sql(
+            dsn,
+            """
+            INSERT INTO evidence_rule(activity_type, evidence_kind, shot_type, scope, min_count)
+            VALUES ('instalasi', NULL, 'bersama_pic', 'lokasi', 1);
+            """,
+        )
+        duplikat = jalankan_sql(
+            dsn,
+            """
+            INSERT INTO evidence_rule(activity_type, evidence_kind, shot_type, scope, min_count)
+            VALUES ('instalasi', NULL, 'bersama_pic', 'lokasi', 1);
+            """,
+            cek=False,
+        )
+        assert duplikat.returncode != 0
+
+        # Ubah item menjadi 'jasa': belum ada berkas lokasi diterima -> evidence_belum_lengkap;
+        # setelah berkas lokasi diterima -> status menjadi 'siap'.
+        jalankan_sql(
+            dsn,
+            "UPDATE contract_item SET evidence_kind = 'jasa' WHERE id = 1;",
+        )
+        assert (
+            jalankan_sql(
+                dsn, "SELECT status FROM kesiapan_bast WHERE contract_id=1;"
+            ).stdout.strip()
+            == "evidence_belum_lengkap"
+        )
+        jalankan_sql(
+            dsn,
+            """
+            INSERT INTO evidence_file(
+                site_visit_id, evidence_unit_id, odk_attachment_name,
+                shot_type, file_url, review_status
+            )
+            VALUES (1, NULL, 'foto_pic.jpg', 'bersama_pic', 's3://b/1.jpg', 'diterima');
+            """,
+        )
+        assert (
+            jalankan_sql(
+                dsn, "SELECT status FROM kesiapan_bast WHERE contract_id=1;"
+            ).stdout.strip()
+            == "siap"
+        )
+    finally:
+        if not os.getenv("PG_TEST_DSN") and sock_dir and sock_dir.parent.joinpath("data").exists():
+            pg_ctl = shutil.which("pg_ctl")
+            if pg_ctl:
+                subprocess.run(
+                    [pg_ctl, "-D", str(sock_dir.parent / "data"), "stop", "-m", "immediate"],
+                    capture_output=True,
+                )
+        if tmp_ctx is not None:
+            tmp_ctx.cleanup()

@@ -53,6 +53,12 @@ _LONG_TEXT = {
     "requirement_text",
     "review_note",
     "auto_check_notes",
+    "term_text",
+    "agreed_terms",
+    "decision_note",
+    "guidance",
+    "note",
+    "vendor_address_text",
 }
 _MONEY_SUFFIX = ("_value", "_price", "_total")
 
@@ -97,7 +103,7 @@ def nocodb_type(col: Column) -> str:
     if col.type == "numeric":
         # Skor disimpan 0-1. Tipe Percent NocoDB berskala 0-100 dan menampilkan 0,876 sebagai
         # "0,876%" -- PM membaca 87,6% sebagai kurang dari 1%.
-        if col.name.endswith(_MONEY_SUFFIX):
+        if col.name == "amount" or col.name.endswith(_MONEY_SUFFIX):
             return "Currency"
         return "Decimal"
     if col.type == "coord":
@@ -205,7 +211,8 @@ def _nocodb_field(t: Table, c: Column) -> dict[str, Any]:
         out["options"] = list(c.enum)
     description = c.note
     if c.written_by == "human" or t.written_by == "human":
-        description = f"Diisi PM. {description}".strip()
+        siapa = "PM" if c.written_by == "human" or t.owner == "pm" else OWNERS[t.owner]
+        description = f"Diisi {siapa}. {description}".strip()
     if description:
         out["description"] = description
     if c.name == t.display:

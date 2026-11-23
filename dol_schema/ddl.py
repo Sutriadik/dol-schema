@@ -69,10 +69,8 @@ def _table_sql(t: Table) -> str:
         for ln in t.note.split(". "):
             if ln.strip():
                 lines.append(f"-- {ln.strip().rstrip('.')}.")
-    lines.append(
-        f"-- Ditulis oleh: {'MANUSIA (PM)' if t.written_by == 'human' else 'mesin (pipeline)'}"
-        f" · pemilik: {OWNERS[t.owner]}"
-    )
+    penulis = f"MANUSIA ({OWNERS[t.owner]})" if t.written_by == "human" else "mesin (pipeline)"
+    lines.append(f"-- Ditulis oleh: {penulis} · pemilik: {OWNERS[t.owner]}")
     if t.human_columns() and t.written_by != "human":
         lines.append(f"-- Kolom yang HANYA diisi PM: {', '.join(t.human_columns())}")
     lines.append(f"CREATE TABLE IF NOT EXISTS {t.name} (")
@@ -81,7 +79,9 @@ def _table_sql(t: Table) -> str:
     for c in t.columns:
         body.append(_column_sql(t, c))
     for cols in t.unique_together:
-        body.append(f"    UNIQUE ({', '.join(cols)})")
+        has_nullable = any((col := t.column(n)) and col.null for n in cols)
+        nulls_clause = " NULLS NOT DISTINCT" if has_nullable else ""
+        body.append(f"    UNIQUE{nulls_clause} ({', '.join(cols)})")
     for c in t.columns:
         if c.enum:
             allowed = ", ".join(f"'{v}'" for v in c.enum)
@@ -256,17 +256,44 @@ SELECT eu.id AS evidence_unit_id, sv.contract_id, sv.activity_type,
        count(ef.id) FILTER (WHERE ef.review_status = 'diterima') AS diterima,
        count(ef.id) FILTER (WHERE ef.review_status = 'menunggu') AS menunggu,
        count(ef.id) FILTER (WHERE ef.review_status = 'ditolak')  AS ditolak,
-       count(ef.id) FILTER (WHERE ef.review_status = 'diterima') >= er.min_count AS terpenuhi
+       CASE
+           WHEN coalesce(ci.evidence_kind, pi.evidence_kind) IS NULL THEN false
+           WHEN er.shot_type IS NULL THEN coalesce(ci.evidence_kind, pi.evidence_kind) = 'jasa'
+           ELSE count(ef.id) FILTER (WHERE ef.review_status = 'diterima') >= er.min_count
+       END AS terpenuhi
 FROM evidence_unit eu
 JOIN site_visit sv            ON sv.id = eu.site_visit_id
 LEFT JOIN contract_item ci    ON ci.id = eu.contract_item_id
 LEFT JOIN procurement_item pi ON pi.id = eu.procurement_item_id
-JOIN evidence_rule er
-  ON er.active = 1 AND er.scope = 'unit' AND er.activity_type = sv.activity_type
+LEFT JOIN evidence_rule er
+  ON er.active = 1 AND er.scope IN ('unit', 'periode')
+ AND er.activity_type = sv.activity_type
  AND er.evidence_kind = coalesce(ci.evidence_kind, pi.evidence_kind)
 LEFT JOIN evidence_file ef    ON ef.evidence_unit_id = eu.id AND ef.shot_type = er.shot_type
 GROUP BY eu.id, sv.contract_id, sv.activity_type, ci.evidence_kind, pi.evidence_kind,
          er.shot_type, er.min_count;
+
+-- Kelengkapan berkas per lokasi kunjungan menurut Aturan Evidence aktif (scope = 'lokasi').
+-- Aturan dengan evidence_kind kosong berlaku untuk semua kunjungan; yang menyebut
+-- evidence_kind (mis. 'jasa') berlaku bila kontrak memiliki baris BoQ berjenis itu.
+CREATE OR REPLACE VIEW kelengkapan_lokasi AS
+SELECT sv.id AS site_visit_id, sv.contract_id, sv.activity_type,
+       er.evidence_kind, er.shot_type, er.min_count,
+       count(ef.id) FILTER (WHERE ef.review_status = 'diterima') AS diterima,
+       count(ef.id) FILTER (WHERE ef.review_status = 'menunggu') AS menunggu,
+       count(ef.id) FILTER (WHERE ef.review_status = 'ditolak')  AS ditolak,
+       count(ef.id) FILTER (WHERE ef.review_status = 'diterima') >= er.min_count AS terpenuhi
+FROM site_visit sv
+JOIN evidence_rule er
+  ON er.active = 1 AND er.scope = 'lokasi' AND er.activity_type = sv.activity_type
+ AND (er.evidence_kind IS NULL
+      OR EXISTS (SELECT 1 FROM contract_item ci
+                  WHERE ci.contract_id = sv.contract_id
+                    AND ci.evidence_kind = er.evidence_kind))
+LEFT JOIN evidence_file ef
+  ON ef.site_visit_id = sv.id AND ef.evidence_unit_id IS NULL AND ef.shot_type = er.shot_type
+WHERE sv.contract_id IS NOT NULL
+GROUP BY sv.id, sv.contract_id, sv.activity_type, er.evidence_kind, er.shot_type, er.min_count;
 
 -- Checklist gabungan (hlm. 15): tiap lampiran wajib kontrak + status buktinya. Lampiran
 -- bisa dipenuhi berkas lapangan (laporan, BA uji terima yang difoto/diunggah) yang menunjuk
@@ -284,34 +311,67 @@ GROUP BY cr.contract_id, cr.line_no, cr.requirement_text, cr.clause_ref;
 
 -- Gerbang kesiapan BAST pelanggan, satu baris per kontrak. BAST hanya boleh dirender bila
 -- status = 'siap'. Tiap angka menunjuk apa yang masih menahan: field kontrak yang belum
--- diputuskan PM, baris BoQ tanpa unit evidence yang diterima, unit yang fotonya belum
+-- diputuskan PM, baris BoQ tanpa unit evidence yang diterima, unit/lokasi yang fotonya belum
 -- lengkap, lampiran wajib yang belum terpenuhi. Mesin menghitung; PM yang memicu render.
 CREATE OR REPLACE VIEW kesiapan_bast AS
 SELECT c.id AS contract_id, c.contract_number, c.mybhakti_project_ref,
        drs.review_status                                   AS status_review_kontrak,
-       drs.field_count - drs.confirmed_count - drs.corrected_count
+       (SELECT count(*) FROM extracted_field ef
+         WHERE ef.document_id = c.document_id
+           AND NOT EXISTS (SELECT 1 FROM nilai_terverifikasi nv
+                            WHERE nv.document_id = ef.document_id
+                              AND nv.field_path = ef.field_path))
                                                            AS field_belum_final,
        drs.stale_count                                     AS field_basi,
        (SELECT count(*) FROM contract_item ci
          WHERE ci.contract_id = c.id
-           AND NOT EXISTS (SELECT 1 FROM evidence_unit eu
-                           WHERE eu.contract_item_id = ci.id
-                             AND eu.review_status = 'diterima'))
+           AND (ci.evidence_kind IS NULL
+                OR (ci.evidence_kind = 'jasa'
+                    AND NOT EXISTS (SELECT 1 FROM site_visit sv
+                                    JOIN evidence_file ef ON ef.site_visit_id = sv.id
+                                    WHERE sv.contract_id = c.id
+                                      AND ef.evidence_unit_id IS NULL
+                                      AND ef.review_status = 'diterima'))
+                OR (ci.evidence_kind <> 'jasa'
+                    AND NOT EXISTS (SELECT 1 FROM evidence_unit eu
+                                    WHERE eu.contract_item_id = ci.id
+                                      AND eu.review_status = 'diterima'))))
                                                            AS boq_tanpa_unit_diterima,
        (SELECT count(*) FROM kelengkapan_unit ku
-         WHERE ku.contract_id = c.id AND NOT ku.terpenuhi) AS unit_foto_belum_lengkap,
+         WHERE ku.contract_id = c.id AND NOT ku.terpenuhi)
+     + (SELECT count(*) FROM kelengkapan_lokasi kl
+         WHERE kl.contract_id = c.id AND NOT kl.terpenuhi)
+                                                           AS unit_foto_belum_lengkap,
        (SELECT count(*) FROM checklist_gabungan cg
          WHERE cg.contract_id = c.id AND cg.status = 'belum')
                                                            AS lampiran_wajib_belum,
        CASE
-         WHEN drs.review_status IS DISTINCT FROM 'terverifikasi_pm' THEN 'kontrak_belum_diverifikasi'
-         WHEN EXISTS (SELECT 1 FROM contract_item ci WHERE ci.contract_id = c.id
-                        AND NOT EXISTS (SELECT 1 FROM evidence_unit eu
-                                        WHERE eu.contract_item_id = ci.id
-                                          AND eu.review_status = 'diterima'))
+         WHEN drs.review_status IS DISTINCT FROM 'terverifikasi_pm'
+           OR EXISTS (SELECT 1 FROM extracted_field ef
+                       WHERE ef.document_id = c.document_id
+                         AND NOT EXISTS (SELECT 1 FROM nilai_terverifikasi nv
+                                          WHERE nv.document_id = ef.document_id
+                                            AND nv.field_path = ef.field_path))
+              THEN 'kontrak_belum_diverifikasi'
+         WHEN NOT EXISTS (SELECT 1 FROM contract_item ci WHERE ci.contract_id = c.id)
+           OR EXISTS (SELECT 1 FROM contract_item ci
+                       WHERE ci.contract_id = c.id
+                         AND (ci.evidence_kind IS NULL
+                              OR (ci.evidence_kind = 'jasa'
+                                  AND NOT EXISTS (SELECT 1 FROM site_visit sv
+                                                  JOIN evidence_file ef ON ef.site_visit_id = sv.id
+                                                  WHERE sv.contract_id = c.id
+                                                    AND ef.evidence_unit_id IS NULL
+                                                    AND ef.review_status = 'diterima'))
+                              OR (ci.evidence_kind <> 'jasa'
+                                  AND NOT EXISTS (SELECT 1 FROM evidence_unit eu
+                                                  WHERE eu.contract_item_id = ci.id
+                                                    AND eu.review_status = 'diterima'))))
               THEN 'evidence_belum_lengkap'
          WHEN EXISTS (SELECT 1 FROM kelengkapan_unit ku
                       WHERE ku.contract_id = c.id AND NOT ku.terpenuhi)
+           OR EXISTS (SELECT 1 FROM kelengkapan_lokasi kl
+                      WHERE kl.contract_id = c.id AND NOT kl.terpenuhi)
               THEN 'foto_belum_lengkap'
          WHEN EXISTS (SELECT 1 FROM checklist_gabungan cg
                       WHERE cg.contract_id = c.id AND cg.status = 'belum')

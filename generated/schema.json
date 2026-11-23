@@ -819,7 +819,7 @@
           "name": "term_text",
           "label": "Isi Ketentuan",
           "type": "text",
-          "nocodb_type": "SingleLineText",
+          "nocodb_type": "LongText",
           "required": true,
           "note": "kalimat apa adanya"
         },
@@ -835,7 +835,7 @@
           "name": "amount",
           "label": "Nilai Termin",
           "type": "numeric",
-          "nocodb_type": "Decimal",
+          "nocodb_type": "Currency",
           "required": false,
           "check": "amount >= 0",
           "note": "hanya bila baris menyebut satu termin dengan tepat satu nominal Rp. Tidak pernah dihitung dari persentase atau dibagi dari total"
@@ -1203,7 +1203,7 @@
           "name": "note",
           "label": "Catatan",
           "type": "text",
-          "nocodb_type": "SingleLineText",
+          "nocodb_type": "LongText",
           "required": false
         },
         {
@@ -1563,7 +1563,7 @@
           "name": "vendor_address_text",
           "label": "Alamat Vendor",
           "type": "text",
-          "nocodb_type": "SingleLineText",
+          "nocodb_type": "LongText",
           "required": false,
           "note": "dari kop surat, apa adanya"
         },
@@ -1928,7 +1928,7 @@
           "name": "agreed_terms",
           "label": "Ketentuan Disepakati",
           "type": "text",
-          "nocodb_type": "SingleLineText",
+          "nocodb_type": "LongText",
           "required": false
         },
         {
@@ -1964,7 +1964,7 @@
           "name": "decision_note",
           "label": "Catatan Keputusan",
           "type": "text",
-          "nocodb_type": "SingleLineText",
+          "nocodb_type": "LongText",
           "required": false,
           "written_by": "human"
         },
@@ -3405,7 +3405,7 @@
           "name": "guidance",
           "label": "Panduan",
           "type": "text",
-          "nocodb_type": "SingleLineText",
+          "nocodb_type": "LongText",
           "required": false,
           "note": "kalimat untuk teknisi di formulir ODK"
         },

@@ -21,6 +21,7 @@ Aturan penerjemahan tipe (sama dengan `validate.py`):
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from dol_schema.model import ALL_TABLES, AUDIT_COLUMNS, SCHEMA_VERSION, Column, Table, parent_refs
@@ -45,6 +46,13 @@ def _json_type(col: Column) -> dict[str, Any]:
         raise ValueError(f"Tipe tak dikenal '{col.type}' pada kolom {col.name}")
     if col.enum:
         out = {"enum": list(col.enum)}
+    if col.check:
+        if re.fullmatch(r"\w+\s*>\s*0", col.check):
+            out["exclusiveMinimum"] = 0
+        elif re.fullmatch(r"\w+\s*>=\s*0", col.check):
+            out["minimum"] = 0
+        elif re.fullmatch(r"\w+\s+IN\s*\(\s*0\s*,\s*1\s*\)", col.check, re.IGNORECASE):
+            out = {"enum": [0, 1]}
     if col.null:
         if "enum" in out:
             out["enum"] = [*out["enum"], None]
@@ -70,6 +78,8 @@ def _row_schema(t: Table) -> dict[str, Any]:
         if not c.null and c.name not in fk_cols and not c.default:
             required.append(c.name)
     for r in parent_refs(t):
+        if r["column"] in human:
+            continue
         props[r["placeholder"]] = {
             "type": "string",
             "title": f"Rujukan {r['references'].split('.')[0]}",

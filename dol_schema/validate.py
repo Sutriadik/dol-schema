@@ -12,9 +12,10 @@ tetapi pengirim tidak boleh mengirimnya ke NocoDB.
 from __future__ import annotations
 
 import re
+from datetime import date, datetime
 from typing import Any
 
-from dol_schema.model import ALL_TABLES, Column, table
+from dol_schema.model import ALL_TABLES, Column, parent_refs, table
 
 _NUMERIC_OK = (int, float)
 _ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -30,9 +31,21 @@ def _type_ok(col: Column, value: Any) -> bool:
     if col.type in ("numeric", "coord"):
         return isinstance(value, _NUMERIC_OK) and not isinstance(value, bool)
     if col.type == "date":
-        return isinstance(value, str) and bool(_ISO_DATE.match(value))
+        if not isinstance(value, str) or not _ISO_DATE.match(value):
+            return False
+        try:
+            date.fromisoformat(value)
+        except ValueError:
+            return False
+        return True
     if col.type == "timestamptz":
-        return isinstance(value, str)
+        if not isinstance(value, str):
+            return False
+        try:
+            datetime.fromisoformat(value.replace("Z", "+00:00"))
+        except ValueError:
+            return False
+        return True
     if col.type == "char3":
         return isinstance(value, str) and len(value) == 3
     return True
@@ -55,11 +68,28 @@ def validate_payload(payload: dict[str, list[dict[str, Any]]]) -> list[str]:
             )
         col_names = {c.name for c in t.columns}
         human_cols = set(t.human_columns()) if t.written_by != "human" else set()
+        refs = parent_refs(t)
+        valid_refs = {r["placeholder"] for r in refs if r["column"] not in human_cols}
+        human_refs = {r["placeholder"] for r in refs if r["column"] in human_cols}
+        fk_to_ref = {r["column"]: r["placeholder"] for r in refs}
+        seen_single: dict[str, set] = {}
         seen_unique: dict[tuple, set] = {}
 
         for i, row in enumerate(rows, 1):
             for key, value in row.items():
                 if key.startswith("_"):  # referensi antar-tabel sebelum id nyata ada
+                    if key in human_refs:
+                        problems.append(
+                            f"{table_name}[{i}].{key}: rujukan kolom milik PM, pengirim mesin "
+                            "tidak boleh menyertakannya"
+                        )
+                    elif key not in valid_refs:
+                        problems.append(f"{table_name}[{i}].{key}: rujukan tidak dikenal di model")
+                    elif value is not None and not isinstance(value, str):
+                        problems.append(
+                            f"{table_name}[{i}].{key}: tipe rujukan harus str, bukan "
+                            f"{type(value).__name__}"
+                        )
                     continue
                 if key not in col_names:
                     problems.append(f"{table_name}[{i}].{key}: kolom tidak ada di model")
@@ -82,6 +112,13 @@ def validate_payload(payload: dict[str, list[dict[str, Any]]]) -> list[str]:
                     problems.append(
                         f"{table_name}[{i}].{key}: '{value}' bukan nilai sah ({'|'.join(col.enum)})"
                     )
+                if col.unique and value is not None:
+                    bucket_single = seen_single.setdefault(key, set())
+                    if value in bucket_single:
+                        problems.append(
+                            f"{table_name}[{i}].{key}: duplikat pada UNIQUE = {value!r}"
+                        )
+                    bucket_single.add(value)
             for col in t.columns:
                 if col.null or col.name in ("created_at", "updated_at") or col.name in human_cols:
                     continue
@@ -93,7 +130,12 @@ def validate_payload(payload: dict[str, list[dict[str, Any]]]) -> list[str]:
                     problems.append(f"{table_name}[{i}].{col.name}: NOT NULL tapi kosong")
 
             for cols in t.unique_together:
-                key = tuple(row.get(c) for c in cols)
+                key = tuple(
+                    row.get(c) if row.get(c) is not None else row.get(fk_to_ref.get(c, ""))
+                    for c in cols
+                )
+                if all(v is None for v in key):
+                    continue
                 bucket = seen_unique.setdefault(cols, set())
                 if key in bucket:
                     problems.append(f"{table_name}[{i}]: duplikat pada UNIQUE {cols} = {key}")
