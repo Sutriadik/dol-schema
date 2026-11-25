@@ -1,6 +1,6 @@
 # Kamus Data Delivery Ops Layer
 
-Versi skema **companion-2026.11.1**. Dibangkitkan dari `dol_schema/model.py`, jadi jangan diedit tangan; ubah model lalu jalankan `python -m dol_schema --emit`.
+Versi skema **companion-2026.11.2**. Dibangkitkan dari `dol_schema/model.py`, jadi jangan diedit tangan; ubah model lalu jalankan `python -m dol_schema --emit`.
 
 Setiap tabel punya dua nama: **judul** berbahasa Indonesia (yang tampil di NocoDB) dan
 **nama teknis** (dipakai kode, SQL, dan n8n). Setiap tabel juga punya kolom `id`,
@@ -96,7 +96,7 @@ Kontrak/SPK pelanggan, sumber semua BoQ dan aturan serah terima (briefing hlm. 3
 
 ### Kontrak (`contract`)
 
-Kontrak/SPK pelanggan dalam bentuk apa pun -- dibaca sekali, dipakai sepanjang proyek (hlm. 11). Sumber kebenaran BAST pelanggan.
+Kontrak, SPK, atau PKS dua arah: dari pelanggan ke BUT maupun dari BUT ke vendor/mitra -- dibaca sekali, dipakai sepanjang proyek (hlm. 11).
 
 - **Status:** berlaku
 - **Pemilik:** AI Engineer
@@ -109,6 +109,7 @@ Kontrak/SPK pelanggan dalam bentuk apa pun -- dibaca sekali, dipakai sepanjang p
 |---|---|---|---|---|---|
 | **ID Dokumen** | `document_id` | angka bulat | ya | sistem | unik. → Dokumen. satu kontrak = satu dokumen |
 | **Rujukan Proyek MyBhakti** | `mybhakti_project_ref` | teks |  | sistem | proyek/deal di MyBhakti, diisi n8n -- pengikat semua dokumen satu proyek; sengaja bukan relasi (hlm. 7) |
+| **Arah** | `direction` | teks |  | sistem | dari_pelanggan = kontrak/SPK dari klien ke BUT (BUT pelaksana); ke_vendor = PKS/SPK dari BUT ke vendor/mitra (BUT pemberi kerja) Pilihan: `dari_pelanggan`, `ke_vendor`. |
 | **Jenis Kontrak** | `contract_type` | teks |  | sistem | bentuk dokumen dasar Pilihan: `nota_pesanan`, `surat_pesanan`, `spk`, `kontrak_kerja_sama`, `pks`, `lainnya`. |
 | **Nomor Kontrak** | `contract_number` | teks |  | sistem | nomor resmi kontrak / SPK / PKS |
 | **Nomor Registrasi Internal** | `contract_number_internal` | teks |  | sistem | nomor registrasi internal BUT |
@@ -147,7 +148,7 @@ Pihak penandatangan kontrak seperti tertulis saat diteken -- bukan data master. 
 | Judul (NocoDB) | Nama teknis | Tipe | Wajib | Diisi | Keterangan |
 |---|---|---|---|---|---|
 | **ID Kontrak** | `contract_id` | angka bulat | ya | sistem | → Kontrak. |
-| **Peran** | `role` | teks | ya | sistem | pemberi_kerja = pelanggan; pelaksana = BUT. Ditentukan dari nama instansi, bukan dari sebutan 'Pihak Pertama/Kedua' Pilihan: `pemberi_kerja`, `pelaksana`. |
+| **Peran** | `role` | teks | ya | sistem | pemberi_kerja = pihak yang memberi pekerjaan/membayar; pelaksana = pihak yang melaksanakan pekerjaan. Ditentukan dari bukti rekening/penunjukan dan identitas pihak, bukan sekadar sebutan 'Pihak Pertama/Kedua' Pilihan: `pemberi_kerja`, `pelaksana`. |
 | **Sebutan di Dokumen** | `party_label_text` | teks |  | sistem | mis. 'PIHAK PERTAMA' -- sebutan ini bisa terbalik antar-format kontrak, karena itu disimpan terpisah dari peran |
 | **Nama Instansi** | `org_name_text` | teks | ya | sistem |  |
 | **Nama Penandatangan** | `signer_name` | teks |  | sistem | kosong bila tidak terbaca |
@@ -157,7 +158,7 @@ Pihak penandatangan kontrak seperti tertulis saat diteken -- bukan data master. 
 
 ### Rincian Kontrak (`contract_item`)
 
-BoQ kontrak = kewajiban ke pelanggan (hlm. 7). Sumber tunggal rincian pekerjaan untuk BAST pelanggan.
+BoQ kontrak/PKS: kewajiban ke pelanggan (arah dari_pelanggan) atau lingkup pekerjaan vendor/mitra (arah ke_vendor). Sumber tunggal rincian pekerjaan untuk BAST.
 
 - **Status:** berlaku
 - **Pemilik:** AI Engineer

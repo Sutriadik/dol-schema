@@ -611,3 +611,22 @@ def test_integrasi_postgresql_view_gerbang_bast():
                 )
         if tmp_ctx is not None:
             tmp_ctx.cleanup()
+
+
+def test_kontrak_mendukung_dua_arah_pelanggan_dan_vendor():
+    arah = table("contract").column("direction")
+    assert arah is not None
+    assert arah.label == "Arah"
+    assert arah.enum == ("dari_pelanggan", "ke_vendor")
+
+    for nilai in ("dari_pelanggan", "ke_vendor", None):
+        galat = validate_payload({"contract": [{"_document_ref": "doc-1", "direction": nilai}]})
+        assert galat == []
+
+    galat_asing = validate_payload(
+        {"contract": [{"_document_ref": "doc-1", "direction": "internal"}]}
+    )
+    assert any("direction" in g for g in galat_asing)
+
+    isi_gerbang = generate_ddl().split("CREATE OR REPLACE VIEW kesiapan_bast AS")[1].split(";")[0]
+    assert "c.direction" in isi_gerbang

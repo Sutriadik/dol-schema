@@ -309,12 +309,12 @@ LEFT JOIN evidence_file ef ON ef.requirement_id = cr.id
 WHERE cr.requirement_type = 'lampiran_wajib'
 GROUP BY cr.contract_id, cr.line_no, cr.requirement_text, cr.clause_ref;
 
--- Gerbang kesiapan BAST pelanggan, satu baris per kontrak. BAST hanya boleh dirender bila
--- status = 'siap'. Tiap angka menunjuk apa yang masih menahan: field kontrak yang belum
--- diputuskan PM, baris BoQ tanpa unit evidence yang diterima, unit/lokasi yang fotonya belum
--- lengkap, lampiran wajib yang belum terpenuhi. Mesin menghitung; PM yang memicu render.
+-- Gerbang kesiapan BAST (kontrak pelanggan maupun mitra), satu baris per kontrak. BAST hanya
+-- boleh dirender bila status = 'siap'. Tiap angka menunjuk apa yang masih menahan: field kontrak
+-- yang belum diputuskan PM, baris BoQ tanpa unit evidence yang diterima, unit/lokasi yang fotonya
+-- belum lengkap, lampiran wajib yang belum terpenuhi. Mesin menghitung; PM yang memicu render.
 CREATE OR REPLACE VIEW kesiapan_bast AS
-SELECT c.id AS contract_id, c.contract_number, c.mybhakti_project_ref,
+SELECT c.id AS contract_id, c.contract_number, c.direction, c.mybhakti_project_ref,
        drs.review_status                                   AS status_review_kontrak,
        (SELECT count(*) FROM extracted_field ef
          WHERE ef.document_id = c.document_id

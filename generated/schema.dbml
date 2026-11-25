@@ -1,5 +1,5 @@
 // Open ADE: Delivery Ops Layer, skema companion NocoDB
-// Dibangkitkan dari dol_schema/model.py (versi companion-2026.11.1).
+// Dibangkitkan dari dol_schema/model.py (versi companion-2026.11.2).
 // JANGAN diedit tangan: ubah model.py lalu jalankan `python -m dol_schema --emit`.
 // Buka di dbdiagram.io (tempel isi berkas ini) atau ekstensi DBML di VS Code.
 
@@ -27,6 +27,7 @@ Table contract [headercolor: #3498DB] {
   id bigint [pk, increment]
   document_id integer [not null, unique, note: 'ID Dokumen. satu kontrak = satu dokumen']
   mybhakti_project_ref text [note: 'Rujukan Proyek MyBhakti. proyek/deal di MyBhakti, diisi n8n -- pengikat semua dokumen satu proyek; sengaja bukan relasi (hlm. 7)']
+  direction contract_direction [note: 'Arah. dari_pelanggan = kontrak/SPK dari klien ke BUT (BUT pelaksana); ke_vendor = PKS/SPK dari BUT ke vendor/mitra (BUT pemberi kerja)']
   contract_type contract_contract_type [note: 'Jenis Kontrak. bentuk dokumen dasar']
   contract_number text [note: 'Nomor Kontrak. nomor resmi kontrak / SPK / PKS']
   contract_number_internal text [note: 'Nomor Registrasi Internal. nomor registrasi internal BUT']
@@ -53,13 +54,13 @@ Table contract [headercolor: #3498DB] {
   created_at timestamptz [not null, default: `now()`, note: 'Dibuat. UTC']
   updated_at timestamptz [not null, default: `now()`, note: 'Diperbarui. UTC, diperbarui trigger']
 
-  Note: 'Kontrak. Kontrak/SPK pelanggan dalam bentuk apa pun -- dibaca sekali, dipakai sepanjang proyek (hlm. 11). Sumber kebenaran BAST pelanggan. Ditulis oleh: mesin (pipeline). Pemilik: AI Engineer'
+  Note: 'Kontrak. Kontrak, SPK, atau PKS dua arah: dari pelanggan ke BUT maupun dari BUT ke vendor/mitra -- dibaca sekali, dipakai sepanjang proyek (hlm. 11). Ditulis oleh: mesin (pipeline). Pemilik: AI Engineer'
 }
 
 Table contract_party [headercolor: #3498DB] {
   id bigint [pk, increment]
   contract_id integer [not null, note: 'ID Kontrak']
-  role contract_party_role [not null, note: 'Peran. pemberi_kerja = pelanggan; pelaksana = BUT. Ditentukan dari nama instansi, bukan dari sebutan \'Pihak Pertama/Kedua\'']
+  role contract_party_role [not null, note: 'Peran. pemberi_kerja = pihak yang memberi pekerjaan/membayar; pelaksana = pihak yang melaksanakan pekerjaan. Ditentukan dari bukti rekening/penunjukan dan identitas pihak, bukan sekadar sebutan \'Pihak Pertama/Kedua\'']
   party_label_text text [note: 'Sebutan di Dokumen. mis. \'PIHAK PERTAMA\' -- sebutan ini bisa terbalik antar-format kontrak, karena itu disimpan terpisah dari peran']
   org_name_text text [not null, note: 'Nama Instansi']
   signer_name text [note: 'Nama Penandatangan. kosong bila tidak terbaca']
@@ -98,7 +99,7 @@ Table contract_item [headercolor: #3498DB] {
     (contract_id, line_no) [unique]
   }
 
-  Note: 'Rincian Kontrak. BoQ kontrak = kewajiban ke pelanggan (hlm. 7). Sumber tunggal rincian pekerjaan untuk BAST pelanggan. Ditulis oleh: mesin (pipeline). Pemilik: AI Engineer'
+  Note: 'Rincian Kontrak. BoQ kontrak/PKS: kewajiban ke pelanggan (arah dari_pelanggan) atau lingkup pekerjaan vendor/mitra (arah ke_vendor). Sumber tunggal rincian pekerjaan untuk BAST. Ditulis oleh: mesin (pipeline). Pemilik: AI Engineer'
 }
 
 Table contract_requirement [headercolor: #3498DB] {
@@ -616,6 +617,11 @@ Enum document_parse_quality {
   cukup
   baik
   sangat_baik
+}
+
+Enum contract_direction {
+  dari_pelanggan
+  ke_vendor
 }
 
 Enum contract_contract_type {

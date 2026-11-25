@@ -1,5 +1,5 @@
 {
-  "schema_version": "companion-2026.11.1",
+  "schema_version": "companion-2026.11.2",
   "tables": {
     "document": {
       "title": "Dokumen",
@@ -62,7 +62,7 @@
     },
     "contract": {
       "title": "Kontrak",
-      "description": "Kontrak/SPK pelanggan dalam bentuk apa pun -- dibaca sekali, dipakai sepanjang proyek (hlm. 11). Sumber kebenaran BAST pelanggan.",
+      "description": "Kontrak, SPK, atau PKS dua arah: dari pelanggan ke BUT maupun dari BUT ke vendor/mitra -- dibaca sekali, dipakai sepanjang proyek (hlm. 11).",
       "columns": [
         {
           "column_name": "document_id",
@@ -75,6 +75,16 @@
           "title": "Rujukan Proyek MyBhakti",
           "uidt": "SingleLineText",
           "description": "proyek/deal di MyBhakti, diisi n8n -- pengikat semua dokumen satu proyek; sengaja bukan relasi (hlm. 7)"
+        },
+        {
+          "column_name": "direction",
+          "title": "Arah",
+          "uidt": "SingleSelect",
+          "options": [
+            "dari_pelanggan",
+            "ke_vendor"
+          ],
+          "description": "dari_pelanggan = kontrak/SPK dari klien ke BUT (BUT pelaksana); ke_vendor = PKS/SPK dari BUT ke vendor/mitra (BUT pemberi kerja)"
         },
         {
           "column_name": "contract_type",
@@ -230,7 +240,7 @@
             "pemberi_kerja",
             "pelaksana"
           ],
-          "description": "pemberi_kerja = pelanggan; pelaksana = BUT. Ditentukan dari nama instansi, bukan dari sebutan 'Pihak Pertama/Kedua'"
+          "description": "pemberi_kerja = pihak yang memberi pekerjaan/membayar; pelaksana = pihak yang melaksanakan pekerjaan. Ditentukan dari bukti rekening/penunjukan dan identitas pihak, bukan sekadar sebutan 'Pihak Pertama/Kedua'"
         },
         {
           "column_name": "party_label_text",
@@ -270,7 +280,7 @@
     },
     "contract_item": {
       "title": "Rincian Kontrak",
-      "description": "BoQ kontrak = kewajiban ke pelanggan (hlm. 7). Sumber tunggal rincian pekerjaan untuk BAST pelanggan.",
+      "description": "BoQ kontrak/PKS: kewajiban ke pelanggan (arah dari_pelanggan) atau lingkup pekerjaan vendor/mitra (arah ke_vendor). Sumber tunggal rincian pekerjaan untuk BAST.",
       "columns": [
         {
           "column_name": "contract_id",

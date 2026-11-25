@@ -36,7 +36,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-SCHEMA_VERSION = "companion-2026.11.1"
+SCHEMA_VERSION = "companion-2026.11.2"
 
 # Pemilik tabel menurut briefing hlm. 12-15. Yang merancang & memelihara isi tabelnya.
 OWNERS = {
@@ -106,6 +106,7 @@ _AUDIT = [
 # spph & ba_nego: dokumen yang dibuat BUT sendiri (RPA), didaftarkan agar punya sidik berkas.
 DOC_TYPES = ("kontrak", "sph", "bast", "spph", "ba_nego")
 CONTRACT_TYPES = ("nota_pesanan", "surat_pesanan", "spk", "kontrak_kerja_sama", "pks", "lainnya")
+CONTRACT_DIRECTIONS = ("dari_pelanggan", "ke_vendor")
 CONTRACT_PARTY_ROLES = ("pemberi_kerja", "pelaksana")
 REQUIREMENT_TYPES = ("lampiran_wajib", "syarat_serah_terima", "boleh_parsial")
 # Istilah kontrak layanan Telkom, dipakai apa adanya karena itu yang dikenal PM.
@@ -259,6 +260,14 @@ CONTRACT = Table(
             "sengaja bukan relasi (hlm. 7)",
         ),
         Column(
+            "direction",
+            "text",
+            "Arah",
+            enum=CONTRACT_DIRECTIONS,
+            note="dari_pelanggan = kontrak/SPK dari klien ke BUT (BUT pelaksana); "
+            "ke_vendor = PKS/SPK dari BUT ke vendor/mitra (BUT pemberi kerja)",
+        ),
+        Column(
             "contract_type",
             "text",
             "Jenis Kontrak",
@@ -316,8 +325,8 @@ CONTRACT = Table(
     owner="ai",
     label="Kontrak",
     display="contract_number",
-    note="Kontrak/SPK pelanggan dalam bentuk apa pun -- dibaca sekali, dipakai sepanjang "
-    "proyek (hlm. 11). Sumber kebenaran BAST pelanggan.",
+    note="Kontrak, SPK, atau PKS dua arah: dari pelanggan ke BUT maupun dari BUT ke vendor/mitra "
+    "-- dibaca sekali, dipakai sepanjang proyek (hlm. 11).",
 )
 
 CONTRACT_PARTY = Table(
@@ -330,8 +339,9 @@ CONTRACT_PARTY = Table(
             "Peran",
             null=False,
             enum=CONTRACT_PARTY_ROLES,
-            note="pemberi_kerja = pelanggan; pelaksana = BUT. Ditentukan dari nama "
-            "instansi, bukan dari sebutan 'Pihak Pertama/Kedua'",
+            note="pemberi_kerja = pihak yang memberi pekerjaan/membayar; pelaksana = pihak "
+            "yang melaksanakan pekerjaan. Ditentukan dari bukti rekening/penunjukan dan "
+            "identitas pihak, bukan sekadar sebutan 'Pihak Pertama/Kedua'",
         ),
         Column(
             "party_label_text",
@@ -400,8 +410,8 @@ CONTRACT_ITEM = Table(
     label="Rincian Kontrak",
     display="description",
     unique_together=(("contract_id", "line_no"),),
-    note="BoQ kontrak = kewajiban ke pelanggan (hlm. 7). Sumber tunggal rincian pekerjaan "
-    "untuk BAST pelanggan.",
+    note="BoQ kontrak/PKS: kewajiban ke pelanggan (arah dari_pelanggan) atau lingkup pekerjaan "
+    "vendor/mitra (arah ke_vendor). Sumber tunggal rincian pekerjaan untuk BAST.",
 )
 
 CONTRACT_REQUIREMENT = Table(

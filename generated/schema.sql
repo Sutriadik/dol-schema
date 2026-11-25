@@ -1,5 +1,5 @@
 -- Delivery Ops Layer: skema companion (tabel yang BERLAKU)
--- Dibangkitkan dari dol_schema/model.py (versi companion-2026.11.1).
+-- Dibangkitkan dari dol_schema/model.py (versi companion-2026.11.2).
 -- JANGAN diedit tangan: ubah model.py lalu bangkitkan ulang.
 
 -- Menjaga updated_at tetap benar tanpa bergantung pada aplikasi yang menulis.
@@ -43,14 +43,14 @@ COMMENT ON COLUMN document.created_at IS 'Dibuat -- UTC';
 COMMENT ON COLUMN document.updated_at IS 'Diperbarui -- UTC, diperbarui trigger';
 
 -- Kontrak
--- Kontrak/SPK pelanggan dalam bentuk apa pun -- dibaca sekali, dipakai sepanjang proyek (hlm.
+-- Kontrak, SPK, atau PKS dua arah: dari pelanggan ke BUT maupun dari BUT ke vendor/mitra -- dibaca sekali, dipakai sepanjang proyek (hlm.
 -- 11).
--- Sumber kebenaran BAST pelanggan.
 -- Ditulis oleh: mesin (pipeline) · pemilik: AI Engineer
 CREATE TABLE IF NOT EXISTS contract (
     id                         bigserial PRIMARY KEY,
     document_id                integer NOT NULL UNIQUE REFERENCES document(id) ON DELETE CASCADE,
     mybhakti_project_ref       text,
+    direction                  text,
     contract_type              text,
     contract_number            text,
     contract_number_internal   text,
@@ -76,6 +76,7 @@ CREATE TABLE IF NOT EXISTS contract (
     bank_account_name          text,
     created_at                 timestamptz NOT NULL DEFAULT now(),
     updated_at                 timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT contract_direction_valid CHECK (direction IN ('dari_pelanggan', 'ke_vendor')),
     CONSTRAINT contract_contract_type_valid CHECK (contract_type IN ('nota_pesanan', 'surat_pesanan', 'spk', 'kontrak_kerja_sama', 'pks', 'lainnya')),
     CONSTRAINT contract_contract_value_check CHECK (contract_value >= 0),
     CONSTRAINT contract_subtotal_value_check CHECK (subtotal_value >= 0),
@@ -84,9 +85,10 @@ CREATE TABLE IF NOT EXISTS contract (
 DROP TRIGGER IF EXISTS trg_contract_updated_at ON contract;
 CREATE TRIGGER trg_contract_updated_at BEFORE UPDATE ON contract
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
-COMMENT ON TABLE contract IS 'Kontrak -- Kontrak/SPK pelanggan dalam bentuk apa pun -- dibaca sekali, dipakai sepanjang proyek (hlm. 11). Sumber kebenaran BAST pelanggan.';
+COMMENT ON TABLE contract IS 'Kontrak -- Kontrak, SPK, atau PKS dua arah: dari pelanggan ke BUT maupun dari BUT ke vendor/mitra -- dibaca sekali, dipakai sepanjang proyek (hlm. 11).';
 COMMENT ON COLUMN contract.document_id IS 'ID Dokumen -- satu kontrak = satu dokumen';
 COMMENT ON COLUMN contract.mybhakti_project_ref IS 'Rujukan Proyek MyBhakti -- proyek/deal di MyBhakti, diisi n8n -- pengikat semua dokumen satu proyek; sengaja bukan relasi (hlm. 7)';
+COMMENT ON COLUMN contract.direction IS 'Arah -- dari_pelanggan = kontrak/SPK dari klien ke BUT (BUT pelaksana); ke_vendor = PKS/SPK dari BUT ke vendor/mitra (BUT pemberi kerja)';
 COMMENT ON COLUMN contract.contract_type IS 'Jenis Kontrak -- bentuk dokumen dasar';
 COMMENT ON COLUMN contract.contract_number IS 'Nomor Kontrak -- nomor resmi kontrak / SPK / PKS';
 COMMENT ON COLUMN contract.contract_number_internal IS 'Nomor Registrasi Internal -- nomor registrasi internal BUT';
@@ -138,7 +140,7 @@ CREATE TRIGGER trg_contract_party_updated_at BEFORE UPDATE ON contract_party
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 COMMENT ON TABLE contract_party IS 'Pihak Kontrak -- Pihak penandatangan kontrak seperti tertulis saat diteken -- bukan data master. Satu orang bisa muncul di banyak baris karena menandatangani banyak dokumen.';
 COMMENT ON COLUMN contract_party.contract_id IS 'ID Kontrak';
-COMMENT ON COLUMN contract_party.role IS 'Peran -- pemberi_kerja = pelanggan; pelaksana = BUT. Ditentukan dari nama instansi, bukan dari sebutan ''Pihak Pertama/Kedua''';
+COMMENT ON COLUMN contract_party.role IS 'Peran -- pemberi_kerja = pihak yang memberi pekerjaan/membayar; pelaksana = pihak yang melaksanakan pekerjaan. Ditentukan dari bukti rekening/penunjukan dan identitas pihak, bukan sekadar sebutan ''Pihak Pertama/Kedua''';
 COMMENT ON COLUMN contract_party.party_label_text IS 'Sebutan di Dokumen -- mis. ''PIHAK PERTAMA'' -- sebutan ini bisa terbalik antar-format kontrak, karena itu disimpan terpisah dari peran';
 COMMENT ON COLUMN contract_party.org_name_text IS 'Nama Instansi';
 COMMENT ON COLUMN contract_party.signer_name IS 'Nama Penandatangan -- kosong bila tidak terbaca';
@@ -149,9 +151,8 @@ COMMENT ON COLUMN contract_party.created_at IS 'Dibuat -- UTC';
 COMMENT ON COLUMN contract_party.updated_at IS 'Diperbarui -- UTC, diperbarui trigger';
 
 -- Rincian Kontrak
--- BoQ kontrak = kewajiban ke pelanggan (hlm.
--- 7).
--- Sumber tunggal rincian pekerjaan untuk BAST pelanggan.
+-- BoQ kontrak/PKS: kewajiban ke pelanggan (arah dari_pelanggan) atau lingkup pekerjaan vendor/mitra (arah ke_vendor).
+-- Sumber tunggal rincian pekerjaan untuk BAST.
 -- Ditulis oleh: mesin (pipeline) · pemilik: AI Engineer
 -- Kolom yang HANYA diisi PM: evidence_kind
 CREATE TABLE IF NOT EXISTS contract_item (
@@ -183,7 +184,7 @@ CREATE INDEX IF NOT EXISTS idx_contract_item_contract_id ON contract_item(contra
 DROP TRIGGER IF EXISTS trg_contract_item_updated_at ON contract_item;
 CREATE TRIGGER trg_contract_item_updated_at BEFORE UPDATE ON contract_item
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
-COMMENT ON TABLE contract_item IS 'Rincian Kontrak -- BoQ kontrak = kewajiban ke pelanggan (hlm. 7). Sumber tunggal rincian pekerjaan untuk BAST pelanggan.';
+COMMENT ON TABLE contract_item IS 'Rincian Kontrak -- BoQ kontrak/PKS: kewajiban ke pelanggan (arah dari_pelanggan) atau lingkup pekerjaan vendor/mitra (arah ke_vendor). Sumber tunggal rincian pekerjaan untuk BAST.';
 COMMENT ON COLUMN contract_item.contract_id IS 'ID Kontrak';
 COMMENT ON COLUMN contract_item.line_no IS 'No Urut -- urutan baca di dokumen';
 COMMENT ON COLUMN contract_item.category IS 'Kelompok';
@@ -1120,12 +1121,12 @@ LEFT JOIN evidence_file ef ON ef.requirement_id = cr.id
 WHERE cr.requirement_type = 'lampiran_wajib'
 GROUP BY cr.contract_id, cr.line_no, cr.requirement_text, cr.clause_ref;
 
--- Gerbang kesiapan BAST pelanggan, satu baris per kontrak. BAST hanya boleh dirender bila
--- status = 'siap'. Tiap angka menunjuk apa yang masih menahan: field kontrak yang belum
--- diputuskan PM, baris BoQ tanpa unit evidence yang diterima, unit/lokasi yang fotonya belum
--- lengkap, lampiran wajib yang belum terpenuhi. Mesin menghitung; PM yang memicu render.
+-- Gerbang kesiapan BAST (kontrak pelanggan maupun mitra), satu baris per kontrak. BAST hanya
+-- boleh dirender bila status = 'siap'. Tiap angka menunjuk apa yang masih menahan: field kontrak
+-- yang belum diputuskan PM, baris BoQ tanpa unit evidence yang diterima, unit/lokasi yang fotonya
+-- belum lengkap, lampiran wajib yang belum terpenuhi. Mesin menghitung; PM yang memicu render.
 CREATE OR REPLACE VIEW kesiapan_bast AS
-SELECT c.id AS contract_id, c.contract_number, c.mybhakti_project_ref,
+SELECT c.id AS contract_id, c.contract_number, c.direction, c.mybhakti_project_ref,
        drs.review_status                                   AS status_review_kontrak,
        (SELECT count(*) FROM extracted_field ef
          WHERE ef.document_id = c.document_id

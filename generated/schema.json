@@ -1,5 +1,5 @@
 {
-  "schema_version": "companion-2026.11.1",
+  "schema_version": "companion-2026.11.2",
   "insert_order": [
     "document",
     "contract",
@@ -178,6 +178,18 @@
           "nocodb_type": "SingleLineText",
           "required": false,
           "note": "proyek/deal di MyBhakti, diisi n8n -- pengikat semua dokumen satu proyek; sengaja bukan relasi (hlm. 7)"
+        },
+        {
+          "name": "direction",
+          "label": "Arah",
+          "type": "text",
+          "nocodb_type": "SingleSelect",
+          "required": false,
+          "enum": [
+            "dari_pelanggan",
+            "ke_vendor"
+          ],
+          "note": "dari_pelanggan = kontrak/SPK dari klien ke BUT (BUT pelaksana); ke_vendor = PKS/SPK dari BUT ke vendor/mitra (BUT pemberi kerja)"
         },
         {
           "name": "contract_type",
@@ -380,7 +392,7 @@
           "note": "UTC, diperbarui trigger"
         }
       ],
-      "note": "Kontrak/SPK pelanggan dalam bentuk apa pun -- dibaca sekali, dipakai sepanjang proyek (hlm. 11). Sumber kebenaran BAST pelanggan."
+      "note": "Kontrak, SPK, atau PKS dua arah: dari pelanggan ke BUT maupun dari BUT ke vendor/mitra -- dibaca sekali, dipakai sepanjang proyek (hlm. 11)."
     },
     {
       "name": "contract_party",
@@ -425,7 +437,7 @@
             "pemberi_kerja",
             "pelaksana"
           ],
-          "note": "pemberi_kerja = pelanggan; pelaksana = BUT. Ditentukan dari nama instansi, bukan dari sebutan 'Pihak Pertama/Kedua'"
+          "note": "pemberi_kerja = pihak yang memberi pekerjaan/membayar; pelaksana = pihak yang melaksanakan pekerjaan. Ditentukan dari bukti rekening/penunjukan dan identitas pihak, bukan sekadar sebutan 'Pihak Pertama/Kedua'"
         },
         {
           "name": "party_label_text",
@@ -660,7 +672,7 @@
           "line_no"
         ]
       ],
-      "note": "BoQ kontrak = kewajiban ke pelanggan (hlm. 7). Sumber tunggal rincian pekerjaan untuk BAST pelanggan."
+      "note": "BoQ kontrak/PKS: kewajiban ke pelanggan (arah dari_pelanggan) atau lingkup pekerjaan vendor/mitra (arah ke_vendor). Sumber tunggal rincian pekerjaan untuk BAST."
     },
     {
       "name": "contract_requirement",

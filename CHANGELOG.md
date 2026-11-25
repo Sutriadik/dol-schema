@@ -38,6 +38,18 @@ Langkah setiap perubahan skema:
 
 (kosong)
 
+## [companion-2026.11.2] - 2026-11-25
+
+### Ditambah & Diperjelas: dampak **aman**
+- `contract.direction` (`Arah`): enum `dari_pelanggan` (kontrak/SPK dari klien ke BUT, BUT sebagai
+  `pelaksana`) dan `ke_vendor` (PKS/SPK dari BUT ke vendor/mitra, BUT sebagai `pemberi_kerja`).
+  Penambahan bersifat opsional (nullable), sehingga payload lama tetap diterima.
+- `contract_party.role`, `contract`, dan `contract_item`: meluruskan definisi peran berdasarkan
+  kewajiban kontraktual (`pemberi_kerja` vs `pelaksana`), tidak lagi mengikat `pelaksana` harus
+  selalu BUT.
+- View `kesiapan_bast`: menyertakan kolom `c.direction` agar pemantauan kesiapan BAST langsung
+  membedakan kontrak pelanggan dan kontrak mitra.
+
 ## [companion-2026.11.1] - 2026-11-14
 
 ### Ditambah: dampak **perlu penyesuaian** untuk n8n & dol-parser; base NocoDB perlu tabel baru

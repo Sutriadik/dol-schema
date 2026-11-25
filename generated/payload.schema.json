@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/Sutriadik/dol-schema/generated/payload.schema.json",
-  "title": "Payload companion Delivery Ops Layer (companion-2026.11.1)",
+  "title": "Payload companion Delivery Ops Layer (companion-2026.11.2)",
   "description": "Bentuk {nama_tabel: [baris, ...]} yang dikirim dol-parser atau n8n ke NocoDB. Dibangkitkan dari dol_schema/model.py; jangan diedit tangan.",
-  "x-schema-version": "companion-2026.11.1",
+  "x-schema-version": "companion-2026.11.2",
   "type": "object",
   "properties": {
     "document": {
@@ -194,6 +194,15 @@
           ],
           "title": "Rujukan Proyek MyBhakti",
           "description": "proyek/deal di MyBhakti, diisi n8n -- pengikat semua dokumen satu proyek; sengaja bukan relasi (hlm. 7)"
+        },
+        "direction": {
+          "enum": [
+            "dari_pelanggan",
+            "ke_vendor",
+            null
+          ],
+          "title": "Arah",
+          "description": "dari_pelanggan = kontrak/SPK dari klien ke BUT (BUT pelaksana); ke_vendor = PKS/SPK dari BUT ke vendor/mitra (BUT pemberi kerja)"
         },
         "contract_type": {
           "enum": [
@@ -387,7 +396,7 @@
         "_document_ref"
       ],
       "additionalProperties": false,
-      "description": "Kontrak/SPK pelanggan dalam bentuk apa pun -- dibaca sekali, dipakai sepanjang proyek (hlm. 11). Sumber kebenaran BAST pelanggan."
+      "description": "Kontrak, SPK, atau PKS dua arah: dari pelanggan ke BUT maupun dari BUT ke vendor/mitra -- dibaca sekali, dipakai sepanjang proyek (hlm. 11)."
     },
     "contract_party": {
       "type": "object",
@@ -403,7 +412,7 @@
             "pelaksana"
           ],
           "title": "Peran",
-          "description": "pemberi_kerja = pelanggan; pelaksana = BUT. Ditentukan dari nama instansi, bukan dari sebutan 'Pihak Pertama/Kedua'"
+          "description": "pemberi_kerja = pihak yang memberi pekerjaan/membayar; pelaksana = pihak yang melaksanakan pekerjaan. Ditentukan dari bukti rekening/penunjukan dan identitas pihak, bukan sekadar sebutan 'Pihak Pertama/Kedua'"
         },
         "party_label_text": {
           "type": [
@@ -561,7 +570,7 @@
         "_contract_ref"
       ],
       "additionalProperties": false,
-      "description": "BoQ kontrak = kewajiban ke pelanggan (hlm. 7). Sumber tunggal rincian pekerjaan untuk BAST pelanggan. Kolom milik PM tidak boleh ada di payload mesin: evidence_kind."
+      "description": "BoQ kontrak/PKS: kewajiban ke pelanggan (arah dari_pelanggan) atau lingkup pekerjaan vendor/mitra (arah ke_vendor). Sumber tunggal rincian pekerjaan untuk BAST. Kolom milik PM tidak boleh ada di payload mesin: evidence_kind."
     },
     "contract_requirement": {
       "type": "object",
