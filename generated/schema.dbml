@@ -1,5 +1,5 @@
 // Open ADE: Delivery Ops Layer, skema companion NocoDB
-// Dibangkitkan dari dol_schema/model.py (versi companion-2026.11.2).
+// Dibangkitkan dari dol_schema/model.py (versi companion-2026.11.3).
 // JANGAN diedit tangan: ubah model.py lalu jalankan `python -m dol_schema --emit`.
 // Buka di dbdiagram.io (tempel isi berkas ini) atau ekstensi DBML di VS Code.
 
@@ -33,12 +33,15 @@ Table contract [headercolor: #3498DB] {
   contract_number_internal text [note: 'Nomor Registrasi Internal. nomor registrasi internal BUT']
   work_title text [note: 'Nama Pekerjaan. judul pengadaan / lingkup pekerjaan']
   location_text text [note: 'Lokasi. kota/lokasi seperti tertulis di kontrak (tempat dibuat atau pelaksanaan)']
+  work_location_text text [note: 'Lokasi Pelaksanaan. lokasi instalasi/pelaksanaan pekerjaan di lapangan (acuan ODK); terpisah dari kota penandatanganan']
   contract_date_text text [note: 'Tanggal Kontrak Tertulis. apa adanya di dokumen']
   contract_date date [note: 'Tanggal Kontrak. hasil baca; kosong bila ragu']
   start_date_text text [note: 'Tanggal Mulai Tertulis']
   start_date date [note: 'Tanggal Mulai']
   end_date_text text [note: 'Tanggal Selesai Tertulis']
   end_date date [note: 'Tanggal Selesai']
+  delivery_deadline_text text [note: 'Batas Delivery Tertulis. tenggat penyerahan/delivery pekerjaan apa adanya di kontrak']
+  delivery_deadline date [note: 'Batas Delivery. hasil baca tanggal batas delivery; terpisah dari Tanggal Selesai masa layanan/MRC']
   duration_text text [note: 'Jangka Waktu. mis. \'30 hari kalender\'']
   contract_value numeric(18,2) [note: 'Nilai Kontrak. total termasuk PPN bila dokumen menyebutnya begitu; CHECK (contract_value >= 0)']
   subtotal_value numeric(18,2) [note: 'Subtotal; CHECK (subtotal_value >= 0)']
@@ -107,6 +110,7 @@ Table contract_requirement [headercolor: #3498DB] {
   contract_id integer [not null, note: 'ID Kontrak']
   line_no integer [not null, note: 'No Urut; CHECK (line_no > 0)']
   requirement_type contract_requirement_requirement_type [not null, note: 'Jenis Syarat. lampiran wajib / syarat serah terima / boleh parsial']
+  doc_kind contract_requirement_doc_kind [note: 'Jenis Dokumen. kategori baku untuk baris lampiran_wajib; kosong untuk syarat non-dokumen seperti boleh_parsial']
   requirement_text text [not null, note: 'Isi Syarat. mis. \'Berita Acara Uji Terima\'']
   clause_ref text [note: 'Pasal Rujukan. mis. \'Pasal 9 ayat 2\'']
   evidence_page integer [note: 'Halaman. halaman tempat syarat ini ditemukan']
@@ -656,6 +660,20 @@ Enum contract_requirement_requirement_type {
   lampiran_wajib
   syarat_serah_terima
   boleh_parsial
+}
+
+Enum contract_requirement_doc_kind {
+  baut
+  bard
+  bapp
+  bapb
+  bast_vendor
+  surat_jalan
+  sertifikat_garansi
+  jaminan_pelaksanaan
+  laporan_pekerjaan
+  pemberitahuan_serah_terima
+  lainnya
 }
 
 Enum procurement_request_sourcing_stage {

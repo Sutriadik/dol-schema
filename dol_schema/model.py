@@ -36,7 +36,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-SCHEMA_VERSION = "companion-2026.11.2"
+SCHEMA_VERSION = "companion-2026.11.3"
 
 # Pemilik tabel menurut briefing hlm. 12-15. Yang merancang & memelihara isi tabelnya.
 OWNERS = {
@@ -109,6 +109,19 @@ CONTRACT_TYPES = ("nota_pesanan", "surat_pesanan", "spk", "kontrak_kerja_sama", 
 CONTRACT_DIRECTIONS = ("dari_pelanggan", "ke_vendor")
 CONTRACT_PARTY_ROLES = ("pemberi_kerja", "pelaksana")
 REQUIREMENT_TYPES = ("lampiran_wajib", "syarat_serah_terima", "boleh_parsial")
+REQUIREMENT_DOC_KINDS = (
+    "baut",
+    "bard",
+    "bapp",
+    "bapb",
+    "bast_vendor",
+    "surat_jalan",
+    "sertifikat_garansi",
+    "jaminan_pelaksanaan",
+    "laporan_pekerjaan",
+    "pemberitahuan_serah_terima",
+    "lainnya",
+)
 # Istilah kontrak layanan Telkom, dipakai apa adanya karena itu yang dikenal PM.
 # otc = One Time Charge (sekali bayar), mrc = Monthly Recurring Charge (per bulan).
 CHARGE_TYPES = ("otc", "mrc", "otc_dan_mrc")
@@ -289,6 +302,13 @@ CONTRACT = Table(
             note="kota/lokasi seperti tertulis di kontrak (tempat dibuat atau pelaksanaan)",
         ),
         Column(
+            "work_location_text",
+            "text",
+            "Lokasi Pelaksanaan",
+            note="lokasi instalasi/pelaksanaan pekerjaan di lapangan (acuan ODK); "
+            "terpisah dari kota penandatanganan",
+        ),
+        Column(
             "contract_date_text", "text", "Tanggal Kontrak Tertulis", note="apa adanya di dokumen"
         ),
         Column("contract_date", "date", "Tanggal Kontrak", note="hasil baca; kosong bila ragu"),
@@ -296,6 +316,19 @@ CONTRACT = Table(
         Column("start_date", "date", "Tanggal Mulai"),
         Column("end_date_text", "text", "Tanggal Selesai Tertulis"),
         Column("end_date", "date", "Tanggal Selesai"),
+        Column(
+            "delivery_deadline_text",
+            "text",
+            "Batas Delivery Tertulis",
+            note="tenggat penyerahan/delivery pekerjaan apa adanya di kontrak",
+        ),
+        Column(
+            "delivery_deadline",
+            "date",
+            "Batas Delivery",
+            note="hasil baca tanggal batas delivery; terpisah dari Tanggal Selesai "
+            "masa layanan/MRC",
+        ),
         Column("duration_text", "text", "Jangka Waktu", note="mis. '30 hari kalender'"),
         Column(
             "contract_value",
@@ -426,6 +459,14 @@ CONTRACT_REQUIREMENT = Table(
             null=False,
             enum=REQUIREMENT_TYPES,
             note="lampiran wajib / syarat serah terima / boleh parsial",
+        ),
+        Column(
+            "doc_kind",
+            "text",
+            "Jenis Dokumen",
+            enum=REQUIREMENT_DOC_KINDS,
+            note="kategori baku untuk baris lampiran_wajib; kosong untuk syarat non-dokumen "
+            "seperti boleh_parsial",
         ),
         Column(
             "requirement_text",

@@ -1,5 +1,5 @@
 -- Delivery Ops Layer: skema companion (tabel yang BERLAKU)
--- Dibangkitkan dari dol_schema/model.py (versi companion-2026.11.2).
+-- Dibangkitkan dari dol_schema/model.py (versi companion-2026.11.3).
 -- JANGAN diedit tangan: ubah model.py lalu bangkitkan ulang.
 
 -- Menjaga updated_at tetap benar tanpa bergantung pada aplikasi yang menulis.
@@ -56,12 +56,15 @@ CREATE TABLE IF NOT EXISTS contract (
     contract_number_internal   text,
     work_title                 text,
     location_text              text,
+    work_location_text         text,
     contract_date_text         text,
     contract_date              date,
     start_date_text            text,
     start_date                 date,
     end_date_text              text,
     end_date                   date,
+    delivery_deadline_text     text,
+    delivery_deadline          date,
     duration_text              text,
     contract_value             numeric(18,2),
     subtotal_value             numeric(18,2),
@@ -94,12 +97,15 @@ COMMENT ON COLUMN contract.contract_number IS 'Nomor Kontrak -- nomor resmi kont
 COMMENT ON COLUMN contract.contract_number_internal IS 'Nomor Registrasi Internal -- nomor registrasi internal BUT';
 COMMENT ON COLUMN contract.work_title IS 'Nama Pekerjaan -- judul pengadaan / lingkup pekerjaan';
 COMMENT ON COLUMN contract.location_text IS 'Lokasi -- kota/lokasi seperti tertulis di kontrak (tempat dibuat atau pelaksanaan)';
+COMMENT ON COLUMN contract.work_location_text IS 'Lokasi Pelaksanaan -- lokasi instalasi/pelaksanaan pekerjaan di lapangan (acuan ODK); terpisah dari kota penandatanganan';
 COMMENT ON COLUMN contract.contract_date_text IS 'Tanggal Kontrak Tertulis -- apa adanya di dokumen';
 COMMENT ON COLUMN contract.contract_date IS 'Tanggal Kontrak -- hasil baca; kosong bila ragu';
 COMMENT ON COLUMN contract.start_date_text IS 'Tanggal Mulai Tertulis';
 COMMENT ON COLUMN contract.start_date IS 'Tanggal Mulai';
 COMMENT ON COLUMN contract.end_date_text IS 'Tanggal Selesai Tertulis';
 COMMENT ON COLUMN contract.end_date IS 'Tanggal Selesai';
+COMMENT ON COLUMN contract.delivery_deadline_text IS 'Batas Delivery Tertulis -- tenggat penyerahan/delivery pekerjaan apa adanya di kontrak';
+COMMENT ON COLUMN contract.delivery_deadline IS 'Batas Delivery -- hasil baca tanggal batas delivery; terpisah dari Tanggal Selesai masa layanan/MRC';
 COMMENT ON COLUMN contract.duration_text IS 'Jangka Waktu -- mis. ''30 hari kalender''';
 COMMENT ON COLUMN contract.contract_value IS 'Nilai Kontrak -- total termasuk PPN bila dokumen menyebutnya begitu';
 COMMENT ON COLUMN contract.subtotal_value IS 'Subtotal';
@@ -211,6 +217,7 @@ CREATE TABLE IF NOT EXISTS contract_requirement (
     contract_id                integer NOT NULL REFERENCES contract(id) ON DELETE CASCADE,
     line_no                    integer NOT NULL,
     requirement_type           text NOT NULL,
+    doc_kind                   text,
     requirement_text           text NOT NULL,
     clause_ref                 text,
     evidence_page              integer,
@@ -219,7 +226,8 @@ CREATE TABLE IF NOT EXISTS contract_requirement (
     updated_at                 timestamptz NOT NULL DEFAULT now(),
     UNIQUE (contract_id, line_no),
     CONSTRAINT contract_requirement_line_no_check CHECK (line_no > 0),
-    CONSTRAINT contract_requirement_requirement_type_valid CHECK (requirement_type IN ('lampiran_wajib', 'syarat_serah_terima', 'boleh_parsial'))
+    CONSTRAINT contract_requirement_requirement_type_valid CHECK (requirement_type IN ('lampiran_wajib', 'syarat_serah_terima', 'boleh_parsial')),
+    CONSTRAINT contract_requirement_doc_kind_valid CHECK (doc_kind IN ('baut', 'bard', 'bapp', 'bapb', 'bast_vendor', 'surat_jalan', 'sertifikat_garansi', 'jaminan_pelaksanaan', 'laporan_pekerjaan', 'pemberitahuan_serah_terima', 'lainnya'))
 );
 CREATE INDEX IF NOT EXISTS idx_contract_requirement_contract_id ON contract_requirement(contract_id);
 DROP TRIGGER IF EXISTS trg_contract_requirement_updated_at ON contract_requirement;
@@ -229,6 +237,7 @@ COMMENT ON TABLE contract_requirement IS 'Syarat Kontrak -- Aturan dari kontrak,
 COMMENT ON COLUMN contract_requirement.contract_id IS 'ID Kontrak';
 COMMENT ON COLUMN contract_requirement.line_no IS 'No Urut';
 COMMENT ON COLUMN contract_requirement.requirement_type IS 'Jenis Syarat -- lampiran wajib / syarat serah terima / boleh parsial';
+COMMENT ON COLUMN contract_requirement.doc_kind IS 'Jenis Dokumen -- kategori baku untuk baris lampiran_wajib; kosong untuk syarat non-dokumen seperti boleh_parsial';
 COMMENT ON COLUMN contract_requirement.requirement_text IS 'Isi Syarat -- mis. ''Berita Acara Uji Terima''';
 COMMENT ON COLUMN contract_requirement.clause_ref IS 'Pasal Rujukan -- mis. ''Pasal 9 ayat 2''';
 COMMENT ON COLUMN contract_requirement.evidence_page IS 'Halaman -- halaman tempat syarat ini ditemukan';
@@ -1111,7 +1120,7 @@ GROUP BY sv.id, sv.contract_id, sv.activity_type, er.evidence_kind, er.shot_type
 -- bisa dipenuhi berkas lapangan (laporan, BA uji terima yang difoto/diunggah) yang menunjuk
 -- Syarat Kontrak itu.
 CREATE OR REPLACE VIEW checklist_gabungan AS
-SELECT cr.contract_id, cr.line_no, cr.requirement_text, cr.clause_ref,
+SELECT cr.contract_id, cr.line_no, cr.doc_kind, cr.requirement_text, cr.clause_ref,
        count(ef.id) FILTER (WHERE ef.review_status = 'diterima') AS bukti_diterima,
        count(ef.id) FILTER (WHERE ef.review_status = 'menunggu') AS bukti_menunggu,
        CASE WHEN count(ef.id) FILTER (WHERE ef.review_status = 'diterima') > 0
@@ -1119,7 +1128,7 @@ SELECT cr.contract_id, cr.line_no, cr.requirement_text, cr.clause_ref,
 FROM contract_requirement cr
 LEFT JOIN evidence_file ef ON ef.requirement_id = cr.id
 WHERE cr.requirement_type = 'lampiran_wajib'
-GROUP BY cr.contract_id, cr.line_no, cr.requirement_text, cr.clause_ref;
+GROUP BY cr.contract_id, cr.line_no, cr.doc_kind, cr.requirement_text, cr.clause_ref;
 
 -- Gerbang kesiapan BAST (kontrak pelanggan maupun mitra), satu baris per kontrak. BAST hanya
 -- boleh dirender bila status = 'siap'. Tiap angka menunjuk apa yang masih menahan: field kontrak

@@ -1,5 +1,5 @@
 {
-  "schema_version": "companion-2026.11.2",
+  "schema_version": "companion-2026.11.3",
   "insert_order": [
     "document",
     "contract",
@@ -240,6 +240,14 @@
           "note": "kota/lokasi seperti tertulis di kontrak (tempat dibuat atau pelaksanaan)"
         },
         {
+          "name": "work_location_text",
+          "label": "Lokasi Pelaksanaan",
+          "type": "text",
+          "nocodb_type": "LongText",
+          "required": false,
+          "note": "lokasi instalasi/pelaksanaan pekerjaan di lapangan (acuan ODK); terpisah dari kota penandatanganan"
+        },
+        {
           "name": "contract_date_text",
           "label": "Tanggal Kontrak Tertulis",
           "type": "text",
@@ -282,6 +290,22 @@
           "type": "date",
           "nocodb_type": "Date",
           "required": false
+        },
+        {
+          "name": "delivery_deadline_text",
+          "label": "Batas Delivery Tertulis",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": false,
+          "note": "tenggat penyerahan/delivery pekerjaan apa adanya di kontrak"
+        },
+        {
+          "name": "delivery_deadline",
+          "label": "Batas Delivery",
+          "type": "date",
+          "nocodb_type": "Date",
+          "required": false,
+          "note": "hasil baca tanggal batas delivery; terpisah dari Tanggal Selesai masa layanan/MRC"
         },
         {
           "name": "duration_text",
@@ -727,6 +751,27 @@
             "boleh_parsial"
           ],
           "note": "lampiran wajib / syarat serah terima / boleh parsial"
+        },
+        {
+          "name": "doc_kind",
+          "label": "Jenis Dokumen",
+          "type": "text",
+          "nocodb_type": "SingleSelect",
+          "required": false,
+          "enum": [
+            "baut",
+            "bard",
+            "bapp",
+            "bapb",
+            "bast_vendor",
+            "surat_jalan",
+            "sertifikat_garansi",
+            "jaminan_pelaksanaan",
+            "laporan_pekerjaan",
+            "pemberitahuan_serah_terima",
+            "lainnya"
+          ],
+          "note": "kategori baku untuk baris lampiran_wajib; kosong untuk syarat non-dokumen seperti boleh_parsial"
         },
         {
           "name": "requirement_text",

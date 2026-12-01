@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/Sutriadik/dol-schema/generated/payload.schema.json",
-  "title": "Payload companion Delivery Ops Layer (companion-2026.11.2)",
+  "title": "Payload companion Delivery Ops Layer (companion-2026.11.3)",
   "description": "Bentuk {nama_tabel: [baris, ...]} yang dikirim dol-parser atau n8n ke NocoDB. Dibangkitkan dari dol_schema/model.py; jangan diedit tangan.",
-  "x-schema-version": "companion-2026.11.2",
+  "x-schema-version": "companion-2026.11.3",
   "type": "object",
   "properties": {
     "document": {
@@ -249,6 +249,14 @@
           "title": "Lokasi",
           "description": "kota/lokasi seperti tertulis di kontrak (tempat dibuat atau pelaksanaan)"
         },
+        "work_location_text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Lokasi Pelaksanaan",
+          "description": "lokasi instalasi/pelaksanaan pekerjaan di lapangan (acuan ODK); terpisah dari kota penandatanganan"
+        },
         "contract_date_text": {
           "type": [
             "string",
@@ -295,6 +303,23 @@
           ],
           "format": "date",
           "title": "Tanggal Selesai"
+        },
+        "delivery_deadline_text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Batas Delivery Tertulis",
+          "description": "tenggat penyerahan/delivery pekerjaan apa adanya di kontrak"
+        },
+        "delivery_deadline": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "title": "Batas Delivery",
+          "description": "hasil baca tanggal batas delivery; terpisah dari Tanggal Selesai masa layanan/MRC"
         },
         "duration_text": {
           "type": [
@@ -593,6 +618,24 @@
           ],
           "title": "Jenis Syarat",
           "description": "lampiran wajib / syarat serah terima / boleh parsial"
+        },
+        "doc_kind": {
+          "enum": [
+            "baut",
+            "bard",
+            "bapp",
+            "bapb",
+            "bast_vendor",
+            "surat_jalan",
+            "sertifikat_garansi",
+            "jaminan_pelaksanaan",
+            "laporan_pekerjaan",
+            "pemberitahuan_serah_terima",
+            "lainnya",
+            null
+          ],
+          "title": "Jenis Dokumen",
+          "description": "kategori baku untuk baris lampiran_wajib; kosong untuk syarat non-dokumen seperti boleh_parsial"
         },
         "requirement_text": {
           "type": "string",

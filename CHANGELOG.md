@@ -38,6 +38,20 @@ Langkah setiap perubahan skema:
 
 (kosong)
 
+## [companion-2026.11.3] - 2026-12-01
+
+### Ditambah: dampak **aman**
+- `contract.work_location_text` (`Lokasi Pelaksanaan`): lokasi instalasi/pelaksanaan pekerjaan
+  di lapangan (acuan cek GPS ODK), terpisah dari kota penandatanganan dokumen (`location_text`).
+- `contract.delivery_deadline_text` (`Batas Delivery Tertulis`) & `contract.delivery_deadline`
+  (`Batas Delivery`): tanggal batas penyerahan/delivery pekerjaan (Pasal Jangka Waktu), terpisah
+  dari `end_date` masa layanan/MRC agar reminder SLA n8n akurat.
+- `contract_requirement.doc_kind` (`Jenis Dokumen`): kategori baku dokumen prasyarat BAST
+  (`baut`, `bard`, `bapp`, `bapb`, `bast_vendor`, `surat_jalan`, `sertifikat_garansi`,
+  `jaminan_pelaksanaan`, `laporan_pekerjaan`, `pemberitahuan_serah_terima`, `lainnya`), ikut
+  terbaca di view `checklist_gabungan`. Semua kolom bersifat opsional sehingga payload lama
+  tetap diterima.
+
 ## [companion-2026.11.2] - 2026-11-25
 
 ### Ditambah & Diperjelas: dampak **aman**

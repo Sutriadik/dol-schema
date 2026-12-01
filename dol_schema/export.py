@@ -37,6 +37,7 @@ _LONG_TEXT = {
     "specification",
     "remarks",
     "work_title",
+    "work_location_text",
     "project_name",
     "acceptance_statement",
     "org_address_text",

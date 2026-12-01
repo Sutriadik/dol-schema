@@ -630,3 +630,62 @@ def test_kontrak_mendukung_dua_arah_pelanggan_dan_vendor():
 
     isi_gerbang = generate_ddl().split("CREATE OR REPLACE VIEW kesiapan_bast AS")[1].split(";")[0]
     assert "c.direction" in isi_gerbang
+
+
+def test_kolom_lokasi_pelaksanaan_batas_delivery_dan_doc_kind():
+    from dol_schema.model import REQUIREMENT_DOC_KINDS
+
+    assert SCHEMA_VERSION == "companion-2026.11.3"
+
+    kontrak = table("contract")
+    assert kontrak.column("work_location_text").label == "Lokasi Pelaksanaan"
+    assert kontrak.column("delivery_deadline_text").label == "Batas Delivery Tertulis"
+    assert kontrak.column("delivery_deadline").label == "Batas Delivery"
+
+    syarat = table("contract_requirement")
+    doc_kind = syarat.column("doc_kind")
+    assert doc_kind.label == "Jenis Dokumen"
+    assert doc_kind.enum == REQUIREMENT_DOC_KINDS
+
+    assert (
+        validate_payload(
+            {
+                "contract": [
+                    {
+                        "_document_ref": "doc-1",
+                        "work_location_text": "Kampus UIN Bukittinggi",
+                        "delivery_deadline_text": "05 Januari 2025",
+                        "delivery_deadline": "2025-01-05",
+                    }
+                ],
+                "contract_requirement": [
+                    {
+                        "_contract_ref": "doc-1",
+                        "line_no": 51,
+                        "requirement_type": "lampiran_wajib",
+                        "doc_kind": "baut",
+                        "requirement_text": "Berita Acara Uji Terima (BAUT)",
+                    }
+                ],
+            }
+        )
+        == []
+    )
+    galat = validate_payload(
+        {
+            "contract_requirement": [
+                {
+                    "_contract_ref": "doc-1",
+                    "line_no": 1,
+                    "requirement_type": "lampiran_wajib",
+                    "doc_kind": "dokumen_asing",
+                    "requirement_text": "X",
+                }
+            ]
+        }
+    )
+    assert any("doc_kind" in g for g in galat)
+    checklist_sql = (
+        generate_ddl().split("CREATE OR REPLACE VIEW checklist_gabungan AS")[1].split(";")[0]
+    )
+    assert "cr.doc_kind" in checklist_sql

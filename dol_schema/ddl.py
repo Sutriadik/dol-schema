@@ -299,7 +299,7 @@ GROUP BY sv.id, sv.contract_id, sv.activity_type, er.evidence_kind, er.shot_type
 -- bisa dipenuhi berkas lapangan (laporan, BA uji terima yang difoto/diunggah) yang menunjuk
 -- Syarat Kontrak itu.
 CREATE OR REPLACE VIEW checklist_gabungan AS
-SELECT cr.contract_id, cr.line_no, cr.requirement_text, cr.clause_ref,
+SELECT cr.contract_id, cr.line_no, cr.doc_kind, cr.requirement_text, cr.clause_ref,
        count(ef.id) FILTER (WHERE ef.review_status = 'diterima') AS bukti_diterima,
        count(ef.id) FILTER (WHERE ef.review_status = 'menunggu') AS bukti_menunggu,
        CASE WHEN count(ef.id) FILTER (WHERE ef.review_status = 'diterima') > 0
@@ -307,7 +307,7 @@ SELECT cr.contract_id, cr.line_no, cr.requirement_text, cr.clause_ref,
 FROM contract_requirement cr
 LEFT JOIN evidence_file ef ON ef.requirement_id = cr.id
 WHERE cr.requirement_type = 'lampiran_wajib'
-GROUP BY cr.contract_id, cr.line_no, cr.requirement_text, cr.clause_ref;
+GROUP BY cr.contract_id, cr.line_no, cr.doc_kind, cr.requirement_text, cr.clause_ref;
 
 -- Gerbang kesiapan BAST (kontrak pelanggan maupun mitra), satu baris per kontrak. BAST hanya
 -- boleh dirender bila status = 'siap'. Tiap angka menunjuk apa yang masih menahan: field kontrak

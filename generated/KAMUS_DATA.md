@@ -1,6 +1,6 @@
 # Kamus Data Delivery Ops Layer
 
-Versi skema **companion-2026.11.2**. Dibangkitkan dari `dol_schema/model.py`, jadi jangan diedit tangan; ubah model lalu jalankan `python -m dol_schema --emit`.
+Versi skema **companion-2026.11.3**. Dibangkitkan dari `dol_schema/model.py`, jadi jangan diedit tangan; ubah model lalu jalankan `python -m dol_schema --emit`.
 
 Setiap tabel punya dua nama: **judul** berbahasa Indonesia (yang tampil di NocoDB) dan
 **nama teknis** (dipakai kode, SQL, dan n8n). Setiap tabel juga punya kolom `id`,
@@ -115,12 +115,15 @@ Kontrak, SPK, atau PKS dua arah: dari pelanggan ke BUT maupun dari BUT ke vendor
 | **Nomor Registrasi Internal** | `contract_number_internal` | teks |  | sistem | nomor registrasi internal BUT |
 | **Nama Pekerjaan** | `work_title` | teks |  | sistem | judul pengadaan / lingkup pekerjaan |
 | **Lokasi** | `location_text` | teks |  | sistem | kota/lokasi seperti tertulis di kontrak (tempat dibuat atau pelaksanaan) |
+| **Lokasi Pelaksanaan** | `work_location_text` | teks |  | sistem | lokasi instalasi/pelaksanaan pekerjaan di lapangan (acuan ODK); terpisah dari kota penandatanganan |
 | **Tanggal Kontrak Tertulis** | `contract_date_text` | teks |  | sistem | apa adanya di dokumen |
 | **Tanggal Kontrak** | `contract_date` | tanggal |  | sistem | hasil baca; kosong bila ragu |
 | **Tanggal Mulai Tertulis** | `start_date_text` | teks |  | sistem |  |
 | **Tanggal Mulai** | `start_date` | tanggal |  | sistem |  |
 | **Tanggal Selesai Tertulis** | `end_date_text` | teks |  | sistem |  |
 | **Tanggal Selesai** | `end_date` | tanggal |  | sistem |  |
+| **Batas Delivery Tertulis** | `delivery_deadline_text` | teks |  | sistem | tenggat penyerahan/delivery pekerjaan apa adanya di kontrak |
+| **Batas Delivery** | `delivery_deadline` | tanggal |  | sistem | hasil baca tanggal batas delivery; terpisah dari Tanggal Selesai masa layanan/MRC |
 | **Jangka Waktu** | `duration_text` | teks |  | sistem | mis. '30 hari kalender' |
 | **Nilai Kontrak** | `contract_value` | angka |  | sistem | total termasuk PPN bila dokumen menyebutnya begitu |
 | **Subtotal** | `subtotal_value` | angka |  | sistem |  |
@@ -199,6 +202,7 @@ Aturan dari kontrak, bukan angka: lampiran wajib, syarat serah terima, boleh par
 | **ID Kontrak** | `contract_id` | angka bulat | ya | sistem | → Kontrak. |
 | **No Urut** | `line_no` | angka bulat | ya | sistem |  |
 | **Jenis Syarat** | `requirement_type` | teks | ya | sistem | lampiran wajib / syarat serah terima / boleh parsial Pilihan: `lampiran_wajib`, `syarat_serah_terima`, `boleh_parsial`. |
+| **Jenis Dokumen** | `doc_kind` | teks |  | sistem | kategori baku untuk baris lampiran_wajib; kosong untuk syarat non-dokumen seperti boleh_parsial Pilihan: `baut`, `bard`, `bapp`, `bapb`, `bast_vendor`, `surat_jalan`, `sertifikat_garansi`, `jaminan_pelaksanaan`, `laporan_pekerjaan`, `pemberitahuan_serah_terima`, `lainnya`. |
 | **Isi Syarat** | `requirement_text` | teks | ya | sistem | mis. 'Berita Acara Uji Terima' |
 | **Pasal Rujukan** | `clause_ref` | teks |  | sistem | mis. 'Pasal 9 ayat 2' |
 | **Halaman** | `evidence_page` | angka bulat |  | sistem | halaman tempat syarat ini ditemukan |

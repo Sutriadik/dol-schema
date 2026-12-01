@@ -1,5 +1,5 @@
 {
-  "schema_version": "companion-2026.11.2",
+  "schema_version": "companion-2026.11.3",
   "tables": {
     "document": {
       "title": "Dokumen",
@@ -126,6 +126,12 @@
           "description": "kota/lokasi seperti tertulis di kontrak (tempat dibuat atau pelaksanaan)"
         },
         {
+          "column_name": "work_location_text",
+          "title": "Lokasi Pelaksanaan",
+          "uidt": "LongText",
+          "description": "lokasi instalasi/pelaksanaan pekerjaan di lapangan (acuan ODK); terpisah dari kota penandatanganan"
+        },
+        {
           "column_name": "contract_date_text",
           "title": "Tanggal Kontrak Tertulis",
           "uidt": "SingleLineText",
@@ -156,6 +162,18 @@
           "column_name": "end_date",
           "title": "Tanggal Selesai",
           "uidt": "Date"
+        },
+        {
+          "column_name": "delivery_deadline_text",
+          "title": "Batas Delivery Tertulis",
+          "uidt": "SingleLineText",
+          "description": "tenggat penyerahan/delivery pekerjaan apa adanya di kontrak"
+        },
+        {
+          "column_name": "delivery_deadline",
+          "title": "Batas Delivery",
+          "uidt": "Date",
+          "description": "hasil baca tanggal batas delivery; terpisah dari Tanggal Selesai masa layanan/MRC"
         },
         {
           "column_name": "duration_text",
@@ -390,6 +408,25 @@
             "boleh_parsial"
           ],
           "description": "lampiran wajib / syarat serah terima / boleh parsial"
+        },
+        {
+          "column_name": "doc_kind",
+          "title": "Jenis Dokumen",
+          "uidt": "SingleSelect",
+          "options": [
+            "baut",
+            "bard",
+            "bapp",
+            "bapb",
+            "bast_vendor",
+            "surat_jalan",
+            "sertifikat_garansi",
+            "jaminan_pelaksanaan",
+            "laporan_pekerjaan",
+            "pemberitahuan_serah_terima",
+            "lainnya"
+          ],
+          "description": "kategori baku untuk baris lampiran_wajib; kosong untuk syarat non-dokumen seperti boleh_parsial"
         },
         {
           "column_name": "requirement_text",
