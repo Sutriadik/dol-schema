@@ -689,3 +689,20 @@ def test_kolom_lokasi_pelaksanaan_batas_delivery_dan_doc_kind():
         generate_ddl().split("CREATE OR REPLACE VIEW checklist_gabungan AS")[1].split(";")[0]
     )
     assert "cr.doc_kind" in checklist_sql
+
+
+def test_label_penulis_evidence_rule_menyebut_network_engineer():
+    from dol_schema.dbml import to_dbml
+    from dol_schema.kamus import to_kamus
+
+    kamus = to_kamus()
+    baris_ringkas = next(ln for ln in kamus.splitlines() if "`evidence_rule`" in ln)
+    assert "Network Engineer" in baris_ringkas and "| PM |" not in baris_ringkas
+    bagian = kamus.split("### Aturan Evidence (`evidence_rule`)")[1].split("\n### ")[0]
+    assert "- **Diisi oleh:** Network Engineer (manusia)" in bagian
+
+    blok_dbml = to_dbml().split("Table evidence_rule ")[1].split("\nTable ")[0]
+    assert "MANUSIA (Network Engineer)" in blok_dbml
+
+    galat = validate_payload({"evidence_rule": [{"activity_type": "x"}]})
+    assert any("Network Engineer" in g for g in galat)

@@ -33,8 +33,9 @@ Paket ini tanpa dependensi. Di mesin pengguna, interpreter yang dipakai biasanya
 3. **Dua lapis nama.** Nama teknis Inggris tidak diubah demi tampilan. Yang dilihat orang
    kantor (label, pilihan nilai di NocoDB) bahasa Indonesia, huruf/angka/spasi saja — label
    dipakai sebagai kunci API NocoDB.
-4. **Tabel `ditunda` tidak diaktifkan sendirian.** BAST dibahas bersama RPA, evidence bersama
-   Network Engineer. Ubah status hanya setelah keputusan workshop tercatat.
+4. **Tabel `ditunda` tidak diaktifkan sendirian.** Lima tabel `BAST` masih `ditunda` dan
+   dibahas bersama RPA; tabel `evidence` & pengadaan sudah `berlaku` sejak `2026.11.1`
+   menunggu ratifikasi workshop. Ubah status hanya setelah keputusan workshop tercatat.
 5. **Tidak ada tabel milik MyBhakti** (klien, vendor, proyek, PO) — hanya kolom
    `mybhakti_*_ref`, sengaja bukan FK (briefing hlm. 7).
 6. **Kolom milik PM** ditandai `written_by="human"`; tabel berlaku yang ditulis mesin wajib

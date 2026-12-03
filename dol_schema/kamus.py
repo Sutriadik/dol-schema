@@ -33,7 +33,8 @@ _TYPE_LABEL = {
 _DOMAIN_INTRO = {
     "dokumen": "Setiap berkas PDF yang masuk.",
     "kontrak": (
-        "Kontrak/SPK pelanggan, sumber semua BoQ dan aturan serah terima (briefing hlm. 3 & 11)."
+        "Kontrak/SPK dua arah (dari pelanggan maupun ke vendor/mitra), sumber semua BoQ dan "
+        "aturan serah terima (briefing hlm. 3 & 11)."
     ),
     "pengadaan": (
         "Rantai hulu milik RPA: permintaan barang (BoQ Permintaan) -> SPPH ke vendor -> "
@@ -75,7 +76,11 @@ baris salah, koreksi sel itu sendiri.
 
 def _column_row(t: Table, c: Column) -> str:
     wajib = "ya" if not c.null else ""
-    pengisi = "PM" if (c.written_by == "human" or t.written_by == "human") else "sistem"
+    pengisi = (
+        OWNERS[t.owner]
+        if t.written_by == "human"
+        else ("PM" if c.written_by == "human" else "sistem")
+    )
     keterangan = c.note.replace("|", "/")
     if c.fk:
         induk = c.fk.split(".")[0]
@@ -109,7 +114,8 @@ def _table_section(t: Table) -> list[str]:
         "",
         f"- **Status:** {t.status}",
         f"- **Pemilik:** {OWNERS[t.owner]}",
-        f"- **Diisi oleh:** {'PM (manusia)' if t.written_by == 'human' else 'sistem'}"
+        "- **Diisi oleh:** "
+        + (f"{OWNERS[t.owner]} (manusia)" if t.written_by == "human" else "sistem")
         + (
             f"; kolom milik PM: {', '.join(t.column(c).label for c in t.human_columns())}"
             if t.human_columns() and t.written_by != "human"
@@ -163,7 +169,7 @@ def to_kamus() -> str:
     for t in ALL_TABLES:
         out.append(
             f"| **{t.label}** | `{t.name}` | {t.status} | {OWNERS[t.owner]} | "
-            f"{'PM' if t.written_by == 'human' else 'sistem'} | "
+            f"{OWNERS[t.owner] if t.written_by == 'human' else 'sistem'} | "
             f"{'ya' if t.in_nocodb else 'tidak'} |"
         )
     urutan = [n for n in insert_order() if any(t.name == n for t in berlaku)]
@@ -181,8 +187,7 @@ def to_kamus() -> str:
         "## Tabel usulan (ditunda)",
         "",
         "Belum dibuat di NocoDB. Menunggu kesepakatan bersama RPA Engineer (nomor & render",
-        "BAST) dan Network Engineer (evidence & lampiran). DDL-nya ada di",
-        "`generated/schema_usulan.sql` untuk dibahas di workshop skema.",
+        "BAST). DDL-nya ada di `generated/schema_usulan.sql` untuk dibahas di workshop skema.",
         "Pilihan nilainya sengaja belum diterjemahkan: diputuskan saat disepakati.",
         "",
     ]

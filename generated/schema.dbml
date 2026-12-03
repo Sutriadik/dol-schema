@@ -501,7 +501,7 @@ Table evidence_rule [headercolor: #8E44AD] {
     (activity_type, evidence_kind, shot_type) [unique]
   }
 
-  Note: 'Aturan Evidence. Foto apa yang wajib, berapa, per apa -- sebagai DATA yang dirawat Network Engineer. Dipakai n8n/compiler untuk cek kelengkapan dan oleh XLSForm sebagai pilihan. Ditulis oleh: MANUSIA (PM) -- pipeline tidak pernah menulis ke sini. Pemilik: Network Engineer'
+  Note: 'Aturan Evidence. Foto apa yang wajib, berapa, per apa -- sebagai DATA yang dirawat Network Engineer. Dipakai n8n/compiler untuk cek kelengkapan dan oleh XLSForm sebagai pilihan. Ditulis oleh: MANUSIA (Network Engineer) -- pipeline tidak pernah menulis ke sini. Pemilik: Network Engineer'
 }
 
 Table extracted_field [headercolor: #3498DB] {

@@ -59,7 +59,7 @@ def _column_line(t: Table, c: Column) -> str:
 
 def _table_block(t: Table) -> str:
     if t.written_by == "human":
-        penulis = "MANUSIA (PM) -- pipeline tidak pernah menulis ke sini"
+        penulis = f"MANUSIA ({OWNERS[t.owner]}) -- pipeline tidak pernah menulis ke sini"
     elif t.status == "ditunda":
         penulis = "USULAN, belum dibuat di NocoDB"
     elif not t.nocodb:

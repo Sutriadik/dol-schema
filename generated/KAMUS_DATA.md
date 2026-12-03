@@ -34,7 +34,7 @@ Data master klien, vendor, proyek, dan PO **tidak** ada di sini. Sumbernya MyBha
 | **Kunjungan Lapangan** | `site_visit` | berlaku | Network Engineer | sistem | ya |
 | **Unit Evidence** | `evidence_unit` | berlaku | Network Engineer | sistem | ya |
 | **Berkas Evidence** | `evidence_file` | berlaku | Network Engineer | sistem | ya |
-| **Aturan Evidence** | `evidence_rule` | berlaku | Network Engineer | PM | ya |
+| **Aturan Evidence** | `evidence_rule` | berlaku | Network Engineer | Network Engineer | ya |
 | **Hasil Ekstraksi** | `extracted_field` | berlaku | AI Engineer | sistem | ya |
 | **Keputusan PM** | `field_review` | berlaku | PM | PM | ya |
 | **Riwayat Pemrosesan** | `extraction_run` | berlaku | AI Engineer | sistem | tidak |
@@ -92,7 +92,7 @@ Setiap berkas yang masuk, apa pun jenisnya.
 
 ### Kelompok: kontrak
 
-Kontrak/SPK pelanggan, sumber semua BoQ dan aturan serah terima (briefing hlm. 3 & 11).
+Kontrak/SPK dua arah (dari pelanggan maupun ke vendor/mitra), sumber semua BoQ dan aturan serah terima (briefing hlm. 3 & 11).
 
 ### Kontrak (`contract`)
 
@@ -522,20 +522,20 @@ Foto apa yang wajib, berapa, per apa -- sebagai DATA yang dirawat Network Engine
 
 - **Status:** berlaku
 - **Pemilik:** Network Engineer
-- **Diisi oleh:** PM (manusia)
+- **Diisi oleh:** Network Engineer (manusia)
 - **Tampil di NocoDB:** ya, judul baris = **Jenis Berkas**
 - **Kunci anti-dobel:** Jenis Kegiatan + Jenis Bukti + Jenis Berkas
 - **Induk:** -
 
 | Judul (NocoDB) | Nama teknis | Tipe | Wajib | Diisi | Keterangan |
 |---|---|---|---|---|---|
-| **Jenis Kegiatan** | `activity_type` | teks | ya | PM | Pilihan: `pengadaan`, `instalasi`, `pemeliharaan`. |
-| **Jenis Bukti** | `evidence_kind` | teks |  | PM | kosong = aturan per lokasi yang berlaku untuk semua jenis barang Pilihan: `perangkat_ber_sn`, `material`, `lisensi`, `jasa`, `layanan_berkala`. |
-| **Jenis Berkas** | `shot_type` | teks | ya | PM | Pilihan: `label_kardus`, `label_sn`, `kelengkapan`, `terpasang`, `proses_pasang`, `hasil_uji`, `lokasi_luas`, `bersama_pic`, `screenshot`, `laporan`, `dokumen`. |
-| **Berlaku Per** | `scope` | teks | ya | PM | Pilihan: `unit`, `lokasi`, `periode`. |
-| **Jumlah Minimal** | `min_count` | angka bulat | ya | PM |  |
-| **Panduan** | `guidance` | teks |  | PM | kalimat untuk teknisi di formulir ODK |
-| **Aktif** | `active` | angka bulat | ya | PM |  |
+| **Jenis Kegiatan** | `activity_type` | teks | ya | Network Engineer | Pilihan: `pengadaan`, `instalasi`, `pemeliharaan`. |
+| **Jenis Bukti** | `evidence_kind` | teks |  | Network Engineer | kosong = aturan per lokasi yang berlaku untuk semua jenis barang Pilihan: `perangkat_ber_sn`, `material`, `lisensi`, `jasa`, `layanan_berkala`. |
+| **Jenis Berkas** | `shot_type` | teks | ya | Network Engineer | Pilihan: `label_kardus`, `label_sn`, `kelengkapan`, `terpasang`, `proses_pasang`, `hasil_uji`, `lokasi_luas`, `bersama_pic`, `screenshot`, `laporan`, `dokumen`. |
+| **Berlaku Per** | `scope` | teks | ya | Network Engineer | Pilihan: `unit`, `lokasi`, `periode`. |
+| **Jumlah Minimal** | `min_count` | angka bulat | ya | Network Engineer |  |
+| **Panduan** | `guidance` | teks |  | Network Engineer | kalimat untuk teknisi di formulir ODK |
+| **Aktif** | `active` | angka bulat | ya | Network Engineer |  |
 
 ### Kelompok: verifikasi
 
@@ -620,8 +620,7 @@ Jejak tiap pemrosesan -- dasar bukti 'Terukur' (hlm. 21). Hanya di PostgreSQL.
 ## Tabel usulan (ditunda)
 
 Belum dibuat di NocoDB. Menunggu kesepakatan bersama RPA Engineer (nomor & render
-BAST) dan Network Engineer (evidence & lampiran). DDL-nya ada di
-`generated/schema_usulan.sql` untuk dibahas di workshop skema.
+BAST). DDL-nya ada di `generated/schema_usulan.sql` untuk dibahas di workshop skema.
 Pilihan nilainya sengaja belum diterjemahkan: diputuskan saat disepakati.
 
 ### Kelompok: bast

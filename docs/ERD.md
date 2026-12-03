@@ -1,9 +1,9 @@
-> **Status 2026-10-02: sebagian tidak berlaku.** Acuan skema yang berlaku adalah
-> [`generated/KAMUS_DATA.md`](../generated/KAMUS_DATA.md) (versi `companion-2026.10.4`).
-> Dokumen ini ditulis untuk 2026.10.1. Bagian BAST & evidence kini berstatus **usulan
-> (ditunda)**, dan "generator" yang dijelaskan di sini (menyalin BoQ dari JSON mentah, mengisi
-> nilai bawaan) sudah diganti penyusun yang hanya membaca nilai terverifikasi PM. Dipakai
-> sebagai bahan diskusi, bukan spesifikasi.
+> **Status 2026-12-03: usang (historis).** Acuan skema yang berlaku adalah
+> [`generated/KAMUS_DATA.md`](../generated/KAMUS_DATA.md) (versi `companion-2026.11.3`).
+> Dokumen ini ditulis untuk `2026.10.1`. Saat ini hanya 5 tabel **BAST** yang masih berstatus
+> **usulan (ditunda)**, dan "generator" yang dijelaskan di sini (menyalin BoQ dari JSON mentah,
+> mengisi nilai bawaan) sudah diganti penyusun yang hanya membaca nilai terverifikasi PM.
+> Dipakai sebagai bahan sejarah/diskusi, bukan spesifikasi.
 
 # Desain ERD & kamus data (Automated BAST Document Generator)
 

@@ -15,7 +15,7 @@ import re
 from datetime import date, datetime
 from typing import Any
 
-from dol_schema.model import ALL_TABLES, Column, parent_refs, table
+from dol_schema.model import ALL_TABLES, OWNERS, Column, parent_refs, table
 
 _NUMERIC_OK = (int, float)
 _ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -64,7 +64,7 @@ def validate_payload(payload: dict[str, list[dict[str, Any]]]) -> list[str]:
         if t.written_by == "human" and rows:
             problems.append(
                 f"{table_name}: pipeline mengisi tabel milik manusia "
-                f"({len(rows)} baris). Hanya PM yang boleh menulis ke sini."
+                f"({len(rows)} baris). Hanya {OWNERS[t.owner]} yang boleh menulis ke sini."
             )
         col_names = {c.name for c in t.columns}
         human_cols = set(t.human_columns()) if t.written_by != "human" else set()
