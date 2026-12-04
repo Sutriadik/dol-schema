@@ -511,10 +511,10 @@ def test_integrasi_postgresql_view_gerbang_bast():
             VALUES (1, 'Nomor Kontrak', 'K/001/2026', 'bukti_kuat'),
                    (1, 'Nama Pekerjaan', 'Instalasi Jasa', 'perlu_dicek');
             INSERT INTO field_review(
-                document_id, field_path, decision, reviewed_ai_value_text, reviewed_by
+                document_id, field_path, decision, reviewed_ai_value_text, reviewed_by, reviewed_at
             )
-            VALUES (1, 'Nomor Kontrak', 'benar', 'K/001/2026', 'PM'),
-                   (1, 'Nama Pekerjaan', 'ditolak', 'Instalasi Jasa', 'PM');
+            VALUES (1, 'Nomor Kontrak', 'benar', 'K/001/2026', 'PM', now()),
+                   (1, 'Nama Pekerjaan', 'ditolak', 'Instalasi Jasa', 'PM', now());
             """,
         )
         assert (
@@ -535,9 +535,10 @@ def test_integrasi_postgresql_view_gerbang_bast():
             INSERT INTO contract_item(contract_id, line_no, description)
             VALUES (1, 1, 'Jasa Instalasi');
             INSERT INTO site_visit(
-                odk_instance_id, contract_id, activity_type, site_name, visited_at
+                odk_instance_id, mybhakti_project_ref, contract_id, activity_type,
+                site_name, visited_at
             )
-            VALUES ('uuid-1', 1, 'instalasi', 'Lokasi A', '2026-11-15T10:00:00Z');
+            VALUES ('uuid-1', 'PRJ-TEST-01', 1, 'instalasi', 'Lokasi A', '2026-11-15T10:00:00Z');
             INSERT INTO evidence_unit(site_visit_id, odk_row_id, contract_item_id, review_status)
             VALUES (1, 'uuid-1/u1', 1, 'diterima');
             """,
