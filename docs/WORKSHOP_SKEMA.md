@@ -70,7 +70,7 @@ harus punya bukti di dokumen nyata).
 | 1b | Nomor BAST dari numbering service: kapan dipesan: saat draf dibuat atau saat disetujui? | Nomor duplikat tidak bisa diperbaiki setelah terkirim (hlm. 20). Usul: **setelah disetujui** (lihat alur di bawah). |
 | 1c | Satu kontrak bisa punya beberapa BAST (termin/parsial)? | Menentukan relasi kontrak → BAST (1:1 atau 1:banyak). |
 | 1d | Serah terima sering berupa paket berita acara (BAUT, BARD, BAPB): satu tabel atau `doc_type` tambahan? | Dari 20 proyek nyata, BAUT pernah 55 halaman. |
-| 1e | Siapa yang merender BAST (dol-render) dan dari data apa? | Penyusun data draf sudah ada di dol-parser (`app/companion/generator.py`) dan hanya membaca nilai terverifikasi. |
+| 1e | Siapa yang merender BAST (dol-render) dan dari data apa? | Data draf dirakit dol-bast-compiler (Network) dari view `nilai_terverifikasi`; dol-parser tidak menyusun BAST (penyusun lamanya dihapus Des 2026, ada di riwayat git dol-parser `034fb47`). |
 | 1f | Human in the loop: *checker* dan *judge* orang yang sama atau berbeda? | Menentukan kolom milik manusia di Draf BAST. |
 | 1g | Syarat gerbang sebelum draf boleh dibuat | Usul di bawah. |
 
@@ -84,7 +84,7 @@ diturunkan dari peran BUT).
    `nilai_terverifikasi`, dan (b) checklist gabungan lengkap: setiap Syarat Kontrak berjenis
    `lampiran_wajib` terpenuhi, Aturan Evidence untuk setiap baris yang diserahkan terpenuhi,
    dan evidence-nya sudah disetujui PM (bagian 2).
-2. **Draf (mesin).** Data dari `app/companion/generator.py` di dol-parser. Dokumen dirender dari
+2. **Draf (mesin).** Data dirakit dol-bast-compiler dari `nilai_terverifikasi`. Dokumen dirender dari
    template per format pelanggan; di arsip ada minimal empat format (BAST + lampiran + BARD +
    BAUT + evidence; BAST + BAUT dengan kode barang; BA penyelesaian + BAST; BAST vendor).
    **LLM tidak menulis isi BAST.**

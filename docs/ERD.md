@@ -426,7 +426,7 @@ Kebutuhan legal pengadaan: tabel rincian pekerjaan di BAST hasil generate **haru
 **Cara skema menjamin ini:**
 
 1. **Satu sumber kebenaran.** `contract_item` adalah **satu-satunya** tempat BoQ kontrak disimpan. Tidak ada tabel BoQ kedua di sisi BAST; `bast_item` **diisi dari** `contract_item`, tidak diketik ulang atau diekstrak ulang dari dokumen lain.
-2. **Salinan field-per-field, bukan ringkasan.** Fungsi `clone_contract_items_to_bast_items()` (`app/companion/generator.py`) memetakan setiap baris `contract_item` menjadi satu baris `bast_item`:
+2. **Salinan field-per-field, bukan ringkasan.** Penyusun draf BAST (dol-bast-compiler, milik Network Engineer) memetakan setiap baris `contract_item` menjadi satu baris `bast_item`:
    - `line_no` → disalin apa adanya (urutan tidak diacak/di-renumber).
    - `description` → disalin apa adanya (uraian tidak diringkas/diparafrase).
    - `quantity`, `unit` → disalin apa adanya.
@@ -625,4 +625,4 @@ Dokumen ini disusun sebagai dasar kesepakatan sebelum tabel dibuat di NocoDB. Mo
 
 ---
 
-*Sumber teknis: `app/companion/model.py` (definisi skema, satu sumber kebenaran), `app/companion/contract_mapper.py` (pemetaan ekstraksi→baris tabel), `app/companion/generator.py` (replikasi BoQ→BAST), `app/companion/nocodb_push.py` (strategi kirim ke NocoDB). Dokumen pelengkap: `docs/SKEMA_BAST_NOCODB.md` (rasional desain sisi BAST), `docs/SETUP_NOCODB_COMPANION.md` (langkah setup NocoDB).*
+*Sumber teknis: `app/companion/model.py` (definisi skema, satu sumber kebenaran), `app/companion/contract_mapper.py` (pemetaan ekstraksi→baris tabel), `app/companion/nocodb_push.py` (strategi kirim ke NocoDB). Dokumen pelengkap: `docs/SKEMA_BAST_NOCODB.md` (rasional desain sisi BAST), `docs/SETUP_NOCODB_COMPANION.md` (langkah setup NocoDB).*

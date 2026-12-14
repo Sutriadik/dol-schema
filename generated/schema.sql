@@ -939,8 +939,7 @@ COMMENT ON COLUMN extraction_run.updated_at IS 'Diperbarui -- UTC, diperbarui tr
 -- Field sel mana pun. Nilai Sistem Saat Diperiksa = "Volume Satuan x Harga Satuan = Jumlah
 -- Harga". Basi bila salah satunya kini berbeda dari baris rincian, atau bila tidak bisa
 -- dibaca: keputusan lama tidak berlaku untuk nilai yang tidak pernah dilihat PM. Angka
--- dibandingkan sebagai angka (NocoDB bisa menulis 5000000 sebagai 5000000.00). Pola yang
--- sama dipakai dol-parser untuk jalur tanpa view (app/companion/generator.py).
+-- dibandingkan sebagai angka (NocoDB bisa menulis 5000000 sebagai 5000000.00).
 CREATE OR REPLACE VIEW keputusan_baris AS
 SELECT k.id, k.document_id, k.field_path, k.decision, k.final_value_text,
        k.reviewed_ai_value_text, k.reviewed_by, k.reviewed_at,
