@@ -1,5 +1,5 @@
 {
-  "schema_version": "companion-2026.11.3",
+  "schema_version": "companion-2026.12.1",
   "tables": {
     "document": {
       "title": "Dokumen",
@@ -984,6 +984,30 @@
           "title": "ID BoQ Permintaan",
           "uidt": "Number",
           "description": "Diisi PM. barang permintaan yang ditawar baris ini; dasar tabel banding harga antar-vendor. Dicocokkan PM (nama item vendor jarang sama dengan nama permintaan); proses ulang parser tidak menyentuhnya"
+        },
+        {
+          "column_name": "suggested_procurement_item_id",
+          "title": "ID Saran BoQ Permintaan",
+          "uidt": "Number",
+          "description": "Id BoQ Permintaan yang disarankan endpoint saran-tautan dol-parser; kosong bila tidak ada kandidat yang cukup mirip"
+        },
+        {
+          "column_name": "suggestion_label",
+          "title": "Saran BoQ Permintaan",
+          "uidt": "SingleLineText",
+          "description": "'No <urut> · <nama barang>' supaya PM bisa membaca saran tanpa membuka tabel lain"
+        },
+        {
+          "column_name": "suggestion_score",
+          "title": "Skor Saran",
+          "uidt": "Decimal",
+          "description": "0-1; kemiripan, bukan peluang benar"
+        },
+        {
+          "column_name": "suggestion_reason",
+          "title": "Alasan Saran",
+          "uidt": "SingleLineText",
+          "description": "sinyal yang cocok, mis. 'part number sama; uraian 82% mirip'"
         }
       ]
     },

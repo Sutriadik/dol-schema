@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/Sutriadik/dol-schema/generated/payload.schema.json",
-  "title": "Payload companion Delivery Ops Layer (companion-2026.11.3)",
+  "title": "Payload companion Delivery Ops Layer (companion-2026.12.1)",
   "description": "Bentuk {nama_tabel: [baris, ...]} yang dikirim dol-parser atau n8n ke NocoDB. Dibangkitkan dari dol_schema/model.py; jangan diedit tangan.",
-  "x-schema-version": "companion-2026.11.3",
+  "x-schema-version": "companion-2026.12.1",
   "type": "object",
   "properties": {
     "document": {
@@ -1297,6 +1297,38 @@
             "null"
           ],
           "title": "Keterangan"
+        },
+        "suggested_procurement_item_id": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "title": "ID Saran BoQ Permintaan",
+          "description": "Id BoQ Permintaan yang disarankan endpoint saran-tautan dol-parser; kosong bila tidak ada kandidat yang cukup mirip"
+        },
+        "suggestion_label": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Saran BoQ Permintaan",
+          "description": "'No <urut> · <nama barang>' supaya PM bisa membaca saran tanpa membuka tabel lain"
+        },
+        "suggestion_score": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "title": "Skor Saran",
+          "description": "0-1; kemiripan, bukan peluang benar"
+        },
+        "suggestion_reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Alasan Saran",
+          "description": "sinyal yang cocok, mis. 'part number sama; uraian 82% mirip'"
         },
         "_sph_ref": {
           "type": "string",

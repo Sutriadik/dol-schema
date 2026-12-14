@@ -38,6 +38,21 @@ Langkah setiap perubahan skema:
 
 (kosong)
 
+## [companion-2026.12.1] - 2026-12-14
+
+### Ditambah: dampak **aman**
+- Kolom saran price matching di `sph_item` (Rincian SPH), diisi endpoint
+  `POST /api/v1/sph/{document_id}/saran-tautan` dol-parser setelah n8n menautkan SPH ke SPPH:
+  `suggested_procurement_item_id` (`ID Saran BoQ Permintaan`), `suggestion_label`
+  (`Saran BoQ Permintaan`), `suggestion_score` (`Skor Saran`, 0–1), dan `suggestion_reason`
+  (`Alasan Saran`).
+- Saran bukan keputusan. Tautan resmi tetap `procurement_item_id`, milik PM. Kolom Id saran
+  sengaja bukan foreign key, karena NocoDB hanya membuat satu relasi Link per pasangan tabel.
+- **Untuk RPA (n8n):** panggil endpoint di atas sesudah mengisi `sph.spph_id`. Semua kolom
+  opsional, jadi payload lama tetap diterima. Base NocoDB perlu dibuat ulang atau ditambah
+  kolomnya.
+- **Untuk Network:** tidak ada dampak.
+
 ## [companion-2026.11.3] - 2026-12-01
 
 ### Ditambah: dampak **aman**

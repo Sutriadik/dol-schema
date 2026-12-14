@@ -1,6 +1,6 @@
 # Kamus Data Delivery Ops Layer
 
-Versi skema **companion-2026.11.3**. Dibangkitkan dari `dol_schema/model.py`, jadi jangan diedit tangan; ubah model lalu jalankan `python -m dol_schema --emit`.
+Versi skema **companion-2026.12.1**. Dibangkitkan dari `dol_schema/model.py`, jadi jangan diedit tangan; ubah model lalu jalankan `python -m dol_schema --emit`.
 
 Setiap tabel punya dua nama: **judul** berbahasa Indonesia (yang tampil di NocoDB) dan
 **nama teknis** (dipakai kode, SQL, dan n8n). Setiap tabel juga punya kolom `id`,
@@ -420,6 +420,10 @@ Baris penawaran vendor. Banding harga = Rincian SPH dari beberapa vendor yang me
 | **Jenis Biaya** | `charge_type` | teks |  | sistem | dari judul kolom tabel tempat harganya tertulis, bukan tebakan. mrc = Harga Satuan adalah harga PER BULAN, jadi Jumlah Harga biasanya harga x volume x periode. Kosong bila tabel tidak menyebut OTC/MRC atau judulnya tidak jelas Pilihan: `otc`, `mrc`, `otc_dan_mrc`. |
 | **Keterangan** | `remarks` | teks |  | sistem |  |
 | **ID BoQ Permintaan** | `procurement_item_id` | angka bulat |  | PM | → BoQ Permintaan. barang permintaan yang ditawar baris ini; dasar tabel banding harga antar-vendor. Dicocokkan PM (nama item vendor jarang sama dengan nama permintaan); proses ulang parser tidak menyentuhnya |
+| **ID Saran BoQ Permintaan** | `suggested_procurement_item_id` | angka bulat |  | sistem | Id BoQ Permintaan yang disarankan endpoint saran-tautan dol-parser; kosong bila tidak ada kandidat yang cukup mirip |
+| **Saran BoQ Permintaan** | `suggestion_label` | teks |  | sistem | 'No <urut> · <nama barang>' supaya PM bisa membaca saran tanpa membuka tabel lain |
+| **Skor Saran** | `suggestion_score` | angka |  | sistem | 0-1; kemiripan, bukan peluang benar |
+| **Alasan Saran** | `suggestion_reason` | teks |  | sistem | sinyal yang cocok, mis. 'part number sama; uraian 82% mirip' |
 
 ### Kelompok: evidence
 

@@ -1,5 +1,5 @@
 -- Delivery Ops Layer: skema companion (tabel yang BERLAKU)
--- Dibangkitkan dari dol_schema/model.py (versi companion-2026.11.3).
+-- Dibangkitkan dari dol_schema/model.py (versi companion-2026.12.1).
 -- JANGAN diedit tangan: ubah model.py lalu bangkitkan ulang.
 
 -- Menjaga updated_at tetap benar tanpa bergantung pada aplikasi yang menulis.
@@ -527,6 +527,10 @@ CREATE TABLE IF NOT EXISTS sph_item (
     charge_type                text,
     remarks                    text,
     procurement_item_id        integer REFERENCES procurement_item(id) ON DELETE RESTRICT,
+    suggested_procurement_item_id integer,
+    suggestion_label           text,
+    suggestion_score           numeric(18,2),
+    suggestion_reason          text,
     created_at                 timestamptz NOT NULL DEFAULT now(),
     updated_at                 timestamptz NOT NULL DEFAULT now(),
     UNIQUE (sph_id, line_no),
@@ -534,7 +538,8 @@ CREATE TABLE IF NOT EXISTS sph_item (
     CONSTRAINT sph_item_quantity_check CHECK (quantity >= 0),
     CONSTRAINT sph_item_unit_price_check CHECK (unit_price >= 0),
     CONSTRAINT sph_item_line_total_check CHECK (line_total >= 0),
-    CONSTRAINT sph_item_charge_type_valid CHECK (charge_type IN ('otc', 'mrc', 'otc_dan_mrc'))
+    CONSTRAINT sph_item_charge_type_valid CHECK (charge_type IN ('otc', 'mrc', 'otc_dan_mrc')),
+    CONSTRAINT sph_item_suggestion_score_check CHECK (suggestion_score >= 0 AND suggestion_score <= 1)
 );
 CREATE INDEX IF NOT EXISTS idx_sph_item_sph_id ON sph_item(sph_id);
 CREATE INDEX IF NOT EXISTS idx_sph_item_procurement_item_id ON sph_item(procurement_item_id);
@@ -557,6 +562,10 @@ COMMENT ON COLUMN sph_item.line_total IS 'Jumlah Harga';
 COMMENT ON COLUMN sph_item.charge_type IS 'Jenis Biaya -- dari judul kolom tabel tempat harganya tertulis, bukan tebakan. mrc = Harga Satuan adalah harga PER BULAN, jadi Jumlah Harga biasanya harga x volume x periode. Kosong bila tabel tidak menyebut OTC/MRC atau judulnya tidak jelas';
 COMMENT ON COLUMN sph_item.remarks IS 'Keterangan';
 COMMENT ON COLUMN sph_item.procurement_item_id IS 'ID BoQ Permintaan -- barang permintaan yang ditawar baris ini; dasar tabel banding harga antar-vendor. Dicocokkan PM (nama item vendor jarang sama dengan nama permintaan); proses ulang parser tidak menyentuhnya';
+COMMENT ON COLUMN sph_item.suggested_procurement_item_id IS 'ID Saran BoQ Permintaan -- Id BoQ Permintaan yang disarankan endpoint saran-tautan dol-parser; kosong bila tidak ada kandidat yang cukup mirip';
+COMMENT ON COLUMN sph_item.suggestion_label IS 'Saran BoQ Permintaan -- ''No <urut> · <nama barang>'' supaya PM bisa membaca saran tanpa membuka tabel lain';
+COMMENT ON COLUMN sph_item.suggestion_score IS 'Skor Saran -- 0-1; kemiripan, bukan peluang benar';
+COMMENT ON COLUMN sph_item.suggestion_reason IS 'Alasan Saran -- sinyal yang cocok, mis. ''part number sama; uraian 82% mirip''';
 COMMENT ON COLUMN sph_item.created_at IS 'Dibuat -- UTC';
 COMMENT ON COLUMN sph_item.updated_at IS 'Diperbarui -- UTC, diperbarui trigger';
 

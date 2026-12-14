@@ -1,5 +1,5 @@
 {
-  "schema_version": "companion-2026.11.3",
+  "schema_version": "companion-2026.12.1",
   "insert_order": [
     "document",
     "contract",
@@ -1862,6 +1862,39 @@
           "on_delete": "RESTRICT",
           "written_by": "human",
           "note": "barang permintaan yang ditawar baris ini; dasar tabel banding harga antar-vendor. Dicocokkan PM (nama item vendor jarang sama dengan nama permintaan); proses ulang parser tidak menyentuhnya"
+        },
+        {
+          "name": "suggested_procurement_item_id",
+          "label": "ID Saran BoQ Permintaan",
+          "type": "int",
+          "nocodb_type": "Number",
+          "required": false,
+          "note": "Id BoQ Permintaan yang disarankan endpoint saran-tautan dol-parser; kosong bila tidak ada kandidat yang cukup mirip"
+        },
+        {
+          "name": "suggestion_label",
+          "label": "Saran BoQ Permintaan",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": false,
+          "note": "'No <urut> · <nama barang>' supaya PM bisa membaca saran tanpa membuka tabel lain"
+        },
+        {
+          "name": "suggestion_score",
+          "label": "Skor Saran",
+          "type": "numeric",
+          "nocodb_type": "Decimal",
+          "required": false,
+          "check": "suggestion_score >= 0 AND suggestion_score <= 1",
+          "note": "0-1; kemiripan, bukan peluang benar"
+        },
+        {
+          "name": "suggestion_reason",
+          "label": "Alasan Saran",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": false,
+          "note": "sinyal yang cocok, mis. 'part number sama; uraian 82% mirip'"
         },
         {
           "name": "created_at",

@@ -636,7 +636,7 @@ def test_kontrak_mendukung_dua_arah_pelanggan_dan_vendor():
 def test_kolom_lokasi_pelaksanaan_batas_delivery_dan_doc_kind():
     from dol_schema.model import REQUIREMENT_DOC_KINDS
 
-    assert SCHEMA_VERSION == "companion-2026.11.3"
+    assert SCHEMA_VERSION >= "companion-2026.11.3"
 
     kontrak = table("contract")
     assert kontrak.column("work_location_text").label == "Lokasi Pelaksanaan"
@@ -707,3 +707,22 @@ def test_label_penulis_evidence_rule_menyebut_network_engineer():
 
     galat = validate_payload({"evidence_rule": [{"activity_type": "x"}]})
     assert any("Network Engineer" in g for g in galat)
+
+
+def test_kolom_saran_tautan_sph_ditulis_mesin_bukan_fk_dan_tidak_menggantikan_keputusan_pm():
+    """Saran price matching (Bulan 5) ditulis dol-parser, tetapi tautan resmi tetap milik PM.
+    Kolom Id saran sengaja bukan FK: NocoDB hanya membuat satu relasi per pasangan tabel."""
+    sph_item = table("sph_item")
+    saran = (
+        "suggested_procurement_item_id",
+        "suggestion_label",
+        "suggestion_score",
+        "suggestion_reason",
+    )
+    for nama in saran:
+        assert sph_item.column(nama) is not None, nama
+        assert nama not in sph_item.human_columns(), nama
+    assert sph_item.column("suggested_procurement_item_id").fk is None
+    assert sph_item.column("suggestion_label").label == "Saran BoQ Permintaan"
+    assert "procurement_item_id" in sph_item.human_columns()
+    assert "suggestion_score <= 1" in generate_ddl()

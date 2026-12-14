@@ -36,7 +36,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-SCHEMA_VERSION = "companion-2026.11.3"
+SCHEMA_VERSION = "companion-2026.12.1"
 
 # Pemilik tabel menurut briefing hlm. 12-15. Yang merancang & memelihara isi tabelnya.
 OWNERS = {
@@ -656,6 +656,36 @@ SPH_ITEM = Table(
             note="barang permintaan yang ditawar baris ini; dasar tabel banding harga antar-"
             "vendor. Dicocokkan PM (nama item vendor jarang sama dengan nama permintaan); "
             "proses ulang parser tidak menyentuhnya",
+        ),
+        # Saran mesin untuk kolom di atas (Bulan 5, price matching). Bukan keputusan: PM tetap
+        # memilih tautan resmi. Sengaja BUKAN foreign key: NocoDB hanya membuat satu relasi
+        # Link per pasangan tabel, jadi FK kedua ke procurement_item akan dilewati setup.
+        Column(
+            "suggested_procurement_item_id",
+            "int",
+            "ID Saran BoQ Permintaan",
+            note="Id BoQ Permintaan yang disarankan endpoint saran-tautan dol-parser; kosong "
+            "bila tidak ada kandidat yang cukup mirip",
+        ),
+        Column(
+            "suggestion_label",
+            "text",
+            "Saran BoQ Permintaan",
+            note="'No <urut> · <nama barang>' supaya PM bisa membaca saran tanpa membuka "
+            "tabel lain",
+        ),
+        Column(
+            "suggestion_score",
+            "numeric",
+            "Skor Saran",
+            check="suggestion_score >= 0 AND suggestion_score <= 1",
+            note="0-1; kemiripan, bukan peluang benar",
+        ),
+        Column(
+            "suggestion_reason",
+            "text",
+            "Alasan Saran",
+            note="sinyal yang cocok, mis. 'part number sama; uraian 82% mirip'",
         ),
         *_AUDIT,
     ],
