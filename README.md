@@ -22,6 +22,7 @@ dibangkitkan darinya:
 | `generated/schema.sql` | PostgreSQL: tabel yang **berlaku**, constraint, view verifikasi |
 | `generated/schema_usulan.sql` | PostgreSQL: tabel **usulan** (ditunda), untuk workshop |
 | `generated/schema.dbml` | diagram (dbdiagram.io / ekstensi dbdiagram) |
+| `generated/PETA_RELASI.md` | peta relasi tabel (Mermaid), langsung tergambar di GitHub tanpa alat tambahan |
 | `docs/ERD.md` | penjelasan desain & lembar persetujuan untuk PM dan mentor |
 | `docs/WORKSHOP_SKEMA.md` | keputusan skema yang masih terbuka, untuk dibahas bertiga |
 | `AGENTS.md` | aturan untuk agen AI yang mengubah skema |

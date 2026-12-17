@@ -19,6 +19,7 @@ from dol_schema.export import (
 )
 from dol_schema.jsonschema import to_json_schema
 from dol_schema.kamus import to_kamus
+from dol_schema.mermaid import to_mermaid_erd
 from dol_schema.model import (
     ALL_TABLES,
     SCHEMA_VERSION,
@@ -46,6 +47,7 @@ __all__ = [
     "generate_ddl_usulan",
     "validate_payload",
     "to_dbml",
+    "to_mermaid_erd",
     "to_kamus",
     "CONVENTIONS",
     "nocodb_type",

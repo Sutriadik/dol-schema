@@ -726,3 +726,20 @@ def test_kolom_saran_tautan_sph_ditulis_mesin_bukan_fk_dan_tidak_menggantikan_ke
     assert sph_item.column("suggestion_label").label == "Saran BoQ Permintaan"
     assert "procurement_item_id" in sph_item.human_columns()
     assert "suggestion_score <= 1" in generate_ddl()
+
+
+def test_erd_mermaid_menggambar_setiap_tabel_dan_relasi_tanpa_rujukan_mybhakti():
+    """generated/PETA_RELASI.md dibaca orang di GitHub; diagram yang kehilangan tabel atau relasi
+    menyesatkan sama seperti DDL yang basi. Kolom mybhakti_*_ref bukan FK, jadi tidak boleh
+    muncul sebagai garis."""
+    from dol_schema.mermaid import to_mermaid_erd
+
+    erd = to_mermaid_erd()
+    berlaku, ditunda = erd.split("## Tabel usulan, ditunda")
+    for t in ALL_TABLES:
+        bagian = berlaku if t.status == "berlaku" else ditunda
+        assert f"    {t.name} {{" in bagian, t.name
+        for c in t.columns:
+            if c.fk:
+                assert f"{t.name} " in bagian and f' {c.fk.split(".")[0]} : "{c.name}"' in bagian
+    assert "mybhakti_" not in erd.split("```mermaid", 1)[1]

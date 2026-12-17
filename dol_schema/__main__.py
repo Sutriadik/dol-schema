@@ -20,6 +20,7 @@ from dol_schema import (
     to_json,
     to_json_schema,
     to_kamus,
+    to_mermaid_erd,
     to_nocodb_fields,
     to_schema_dict,
 )
@@ -37,6 +38,7 @@ def _artifacts() -> dict[Path, str]:
         OUT / "payload.schema.json": to_json(to_json_schema()),
         OUT / "schema.dbml": to_dbml(),
         OUT / "KAMUS_DATA.md": to_kamus(),
+        OUT / "PETA_RELASI.md": to_mermaid_erd(),
     }
 
 
