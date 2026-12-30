@@ -1,6 +1,6 @@
 # Kamus Data Delivery Ops Layer
 
-Versi skema **companion-2026.12.1**. Dibangkitkan dari `dol_schema/model.py`, jadi jangan diedit tangan; ubah model lalu jalankan `python -m dol_schema --emit`.
+Versi skema **companion-2026.12.2**. Dibangkitkan dari `dol_schema/model.py`, jadi jangan diedit tangan; ubah model lalu jalankan `python -m dol_schema --emit`.
 
 Setiap tabel punya dua nama: **judul** berbahasa Indonesia (yang tampil di NocoDB) dan
 **nama teknis** (dipakai kode, SQL, dan n8n). Setiap tabel juga punya kolom `id`,
@@ -26,6 +26,7 @@ Data master klien, vendor, proyek, dan PO **tidak** ada di sini. Sumbernya MyBha
 | **SPH Vendor** | `sph` | berlaku | AI Engineer | sistem | ya |
 | **Rincian SPH** | `sph_item` | berlaku | AI Engineer | sistem | ya |
 | **Negosiasi** | `negotiation` | berlaku | RPA Engineer | sistem | ya |
+| **Temuan Konsistensi** | `consistency_finding` | berlaku | AI Engineer | sistem | ya |
 | **BAST** | `bast` | ditunda | AI Engineer | sistem | tidak |
 | **Pihak BAST** | `bast_party` | ditunda | AI Engineer | sistem | tidak |
 | **Rincian BAST** | `bast_item` | ditunda | AI Engineer | sistem | tidak |
@@ -39,7 +40,7 @@ Data master klien, vendor, proyek, dan PO **tidak** ada di sini. Sumbernya MyBha
 | **Keputusan PM** | `field_review` | berlaku | PM | PM | ya |
 | **Riwayat Pemrosesan** | `extraction_run` | berlaku | AI Engineer | sistem | tidak |
 
-Urutan pengisian tabel yang berlaku (induk dulu): Dokumen → Kontrak → Pihak Kontrak → Rincian Kontrak → Syarat Kontrak → Ketentuan Pembayaran → Permintaan Pengadaan → BoQ Permintaan → Alokasi Kontrak Permintaan → SPPH → SPH Vendor → Rincian SPH → Negosiasi → Kunjungan Lapangan → Unit Evidence → Berkas Evidence → Aturan Evidence → Hasil Ekstraksi → Keputusan PM → Riwayat Pemrosesan
+Urutan pengisian tabel yang berlaku (induk dulu): Dokumen → Kontrak → Pihak Kontrak → Rincian Kontrak → Syarat Kontrak → Ketentuan Pembayaran → Permintaan Pengadaan → BoQ Permintaan → Alokasi Kontrak Permintaan → SPPH → SPH Vendor → Rincian SPH → Negosiasi → Temuan Konsistensi → Kunjungan Lapangan → Unit Evidence → Berkas Evidence → Aturan Evidence → Hasil Ekstraksi → Keputusan PM → Riwayat Pemrosesan
 
 ## Cara PM memakai tabel ini di NocoDB
 
@@ -544,6 +545,29 @@ Foto apa yang wajib, berapa, per apa -- sebagai DATA yang dirawat Network Engine
 ### Kelompok: verifikasi
 
 Nilai yang dibaca sistem beserta buktinya, dan keputusan PM per field.
+
+### Temuan Konsistensi (`consistency_finding`)
+
+Hasil cek konsistensi satu kontrak pelanggan terhadap BoQ Permintaan, SPH vendor, dan BA Nego yang sudah DITAUTKAN (tautan PM, bukan saran mesin). Ditulis mesin setiap kali pemeriksaan dipicu; temuan yang tidak muncul lagi dihapus. Temuan bukan keputusan: PM yang menilai apakah selisihnya wajar.
+
+- **Status:** berlaku
+- **Pemilik:** AI Engineer
+- **Diisi oleh:** sistem
+- **Tampil di NocoDB:** ya, judul baris = **Temuan**
+- **Kunci anti-dobel:** ID Kontrak + Kunci Temuan
+- **Induk:** Kontrak
+
+| Judul (NocoDB) | Nama teknis | Tipe | Wajib | Diisi | Keterangan |
+|---|---|---|---|---|---|
+| **ID Kontrak** | `contract_id` | angka bulat | ya | sistem | → Kontrak. |
+| **Kunci Temuan** | `finding_key` | teks | ya | sistem | aturan + Id baris yang diperiksa, mis. 'volume_sph_kurang:sph_item=45'. Tetap sama di setiap pemeriksaan ulang, jadi temuan yang sudah beres terhapus |
+| **Aturan** | `rule` | teks | ya | sistem | Pilihan: `item_kontrak_belum_diadakan`, `volume_alokasi_kurang`, `volume_alokasi_lebih`, `boq_belum_ada_penawaran`, `volume_sph_kurang`, `harga_beli_di_atas_harga_jual`, `harga_di_atas_hps`, `nego_di_atas_penawaran`, `mata_uang_berbeda`. |
+| **Tingkat** | `severity` | teks | ya | sistem | Pilihan: `galat`, `peringatan`, `informasi`. |
+| **Yang Diperiksa** | `subject_text` | teks |  | sistem | baris yang ditemukan bermasalah, mis. 'Rincian SPH No 2 · Switch 24 port' |
+| **Temuan** | `message` | teks | ya | sistem |  |
+| **Acuan** | `expected_text` | teks |  | sistem | nilai di sisi kontrak / BoQ / SPH acuan |
+| **Nilai Diperiksa** | `actual_text` | teks |  | sistem | nilai di dokumen yang diperiksa |
+| **Versi Aturan** | `rule_version` | teks |  | sistem |  |
 
 ### Hasil Ekstraksi (`extracted_field`)
 

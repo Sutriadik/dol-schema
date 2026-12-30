@@ -1,5 +1,5 @@
 {
-  "schema_version": "companion-2026.12.1",
+  "schema_version": "companion-2026.12.2",
   "insert_order": [
     "document",
     "contract",
@@ -14,6 +14,7 @@
     "sph",
     "sph_item",
     "negotiation",
+    "consistency_finding",
     "site_visit",
     "evidence_unit",
     "evidence_file",
@@ -2082,6 +2083,140 @@
         ]
       ],
       "note": "Satu ronde negosiasi atas satu penawaran. Hasilnya biasanya SPH revisi (baris sph baru dengan revision_no + 1) lalu PO di MyBhakti."
+    },
+    {
+      "name": "consistency_finding",
+      "label": "Temuan Konsistensi",
+      "status": "berlaku",
+      "domain": "verifikasi",
+      "owner": "AI Engineer",
+      "written_by": "machine",
+      "in_nocodb": true,
+      "display_column": "message",
+      "upsert_key": [
+        "contract_id",
+        "finding_key"
+      ],
+      "parent_refs": [
+        {
+          "column": "contract_id",
+          "references": "contract.id",
+          "placeholder": "_contract_ref",
+          "required": true,
+          "on_delete": "CASCADE"
+        }
+      ],
+      "human_columns": [],
+      "columns": [
+        {
+          "name": "contract_id",
+          "label": "ID Kontrak",
+          "type": "int",
+          "nocodb_type": "Number",
+          "required": true,
+          "fk": "contract.id",
+          "on_delete": "CASCADE"
+        },
+        {
+          "name": "finding_key",
+          "label": "Kunci Temuan",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": true,
+          "note": "aturan + Id baris yang diperiksa, mis. 'volume_sph_kurang:sph_item=45'. Tetap sama di setiap pemeriksaan ulang, jadi temuan yang sudah beres terhapus"
+        },
+        {
+          "name": "rule",
+          "label": "Aturan",
+          "type": "text",
+          "nocodb_type": "SingleSelect",
+          "required": true,
+          "enum": [
+            "item_kontrak_belum_diadakan",
+            "volume_alokasi_kurang",
+            "volume_alokasi_lebih",
+            "boq_belum_ada_penawaran",
+            "volume_sph_kurang",
+            "harga_beli_di_atas_harga_jual",
+            "harga_di_atas_hps",
+            "nego_di_atas_penawaran",
+            "mata_uang_berbeda"
+          ]
+        },
+        {
+          "name": "severity",
+          "label": "Tingkat",
+          "type": "text",
+          "nocodb_type": "SingleSelect",
+          "required": true,
+          "enum": [
+            "galat",
+            "peringatan",
+            "informasi"
+          ]
+        },
+        {
+          "name": "subject_text",
+          "label": "Yang Diperiksa",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": false,
+          "note": "baris yang ditemukan bermasalah, mis. 'Rincian SPH No 2 · Switch 24 port'"
+        },
+        {
+          "name": "message",
+          "label": "Temuan",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": true
+        },
+        {
+          "name": "expected_text",
+          "label": "Acuan",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": false,
+          "note": "nilai di sisi kontrak / BoQ / SPH acuan"
+        },
+        {
+          "name": "actual_text",
+          "label": "Nilai Diperiksa",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": false,
+          "note": "nilai di dokumen yang diperiksa"
+        },
+        {
+          "name": "rule_version",
+          "label": "Versi Aturan",
+          "type": "text",
+          "nocodb_type": "SingleLineText",
+          "required": false
+        },
+        {
+          "name": "created_at",
+          "label": "Dibuat",
+          "type": "timestamptz",
+          "nocodb_type": "DateTime",
+          "required": true,
+          "note": "UTC"
+        },
+        {
+          "name": "updated_at",
+          "label": "Diperbarui",
+          "type": "timestamptz",
+          "nocodb_type": "DateTime",
+          "required": true,
+          "note": "UTC, diperbarui trigger"
+        }
+      ],
+      "unique_together": [
+        [
+          "contract_id",
+          "finding_key"
+        ]
+      ],
+      "note": "Hasil cek konsistensi satu kontrak pelanggan terhadap BoQ Permintaan, SPH vendor, dan BA Nego yang sudah DITAUTKAN (tautan PM, bukan saran mesin). Ditulis mesin setiap kali pemeriksaan dipicu; temuan yang tidak muncul lagi dihapus. Temuan bukan keputusan: PM yang menilai apakah selisihnya wajar."
     },
     {
       "name": "bast",

@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/Sutriadik/dol-schema/generated/payload.schema.json",
-  "title": "Payload companion Delivery Ops Layer (companion-2026.12.1)",
+  "title": "Payload companion Delivery Ops Layer (companion-2026.12.2)",
   "description": "Bentuk {nama_tabel: [baris, ...]} yang dikirim dol-parser atau n8n ke NocoDB. Dibangkitkan dari dol_schema/model.py; jangan diedit tangan.",
-  "x-schema-version": "companion-2026.12.1",
+  "x-schema-version": "companion-2026.12.2",
   "type": "object",
   "properties": {
     "document": {
@@ -76,6 +76,12 @@
       "type": "array",
       "items": {
         "$ref": "#/$defs/negotiation"
+      }
+    },
+    "consistency_finding": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/consistency_finding"
       }
     },
     "site_visit": {
@@ -1428,6 +1434,92 @@
       ],
       "additionalProperties": false,
       "description": "Satu ronde negosiasi atas satu penawaran. Hasilnya biasanya SPH revisi (baris sph baru dengan revision_no + 1) lalu PO di MyBhakti. Kolom milik PM tidak boleh ada di payload mesin: decided_at, decided_by, decision_note."
+    },
+    "consistency_finding": {
+      "type": "object",
+      "title": "Temuan Konsistensi",
+      "properties": {
+        "contract_id": {
+          "type": "integer",
+          "title": "ID Kontrak"
+        },
+        "finding_key": {
+          "type": "string",
+          "title": "Kunci Temuan",
+          "description": "aturan + Id baris yang diperiksa, mis. 'volume_sph_kurang:sph_item=45'. Tetap sama di setiap pemeriksaan ulang, jadi temuan yang sudah beres terhapus"
+        },
+        "rule": {
+          "enum": [
+            "item_kontrak_belum_diadakan",
+            "volume_alokasi_kurang",
+            "volume_alokasi_lebih",
+            "boq_belum_ada_penawaran",
+            "volume_sph_kurang",
+            "harga_beli_di_atas_harga_jual",
+            "harga_di_atas_hps",
+            "nego_di_atas_penawaran",
+            "mata_uang_berbeda"
+          ],
+          "title": "Aturan"
+        },
+        "severity": {
+          "enum": [
+            "galat",
+            "peringatan",
+            "informasi"
+          ],
+          "title": "Tingkat"
+        },
+        "subject_text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Yang Diperiksa",
+          "description": "baris yang ditemukan bermasalah, mis. 'Rincian SPH No 2 · Switch 24 port'"
+        },
+        "message": {
+          "type": "string",
+          "title": "Temuan"
+        },
+        "expected_text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Acuan",
+          "description": "nilai di sisi kontrak / BoQ / SPH acuan"
+        },
+        "actual_text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Nilai Diperiksa",
+          "description": "nilai di dokumen yang diperiksa"
+        },
+        "rule_version": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Versi Aturan"
+        },
+        "_contract_ref": {
+          "type": "string",
+          "title": "Rujukan contract",
+          "description": "Nilai kunci induk; pengirim menukarnya dengan Id contract.id."
+        }
+      },
+      "required": [
+        "finding_key",
+        "rule",
+        "severity",
+        "message",
+        "_contract_ref"
+      ],
+      "additionalProperties": false,
+      "description": "Hasil cek konsistensi satu kontrak pelanggan terhadap BoQ Permintaan, SPH vendor, dan BA Nego yang sudah DITAUTKAN (tautan PM, bukan saran mesin). Ditulis mesin setiap kali pemeriksaan dipicu; temuan yang tidak muncul lagi dihapus. Temuan bukan keputusan: PM yang menilai apakah selisihnya wajar."
     },
     "site_visit": {
       "type": "object",

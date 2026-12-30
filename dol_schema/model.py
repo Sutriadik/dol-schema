@@ -36,7 +36,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-SCHEMA_VERSION = "companion-2026.12.1"
+SCHEMA_VERSION = "companion-2026.12.2"
 
 # Pemilik tabel menurut briefing hlm. 12-15. Yang merancang & memelihara isi tabelnya.
 OWNERS = {
@@ -928,6 +928,58 @@ NEGOTIATION = Table(
     "baru dengan revision_no + 1) lalu PO di MyBhakti.",
 )
 
+# Aturan cek konsistensi kontrak pelanggan terhadap dokumen hulunya (briefing hlm. 11 & 14,
+# Bulan 5): kontrak dibaca sekali lalu dipakai sebagai acuan validasi BoQ, SPH, dan nego.
+FINDING_RULES = (
+    "item_kontrak_belum_diadakan",
+    "volume_alokasi_kurang",
+    "volume_alokasi_lebih",
+    "boq_belum_ada_penawaran",
+    "volume_sph_kurang",
+    "harga_beli_di_atas_harga_jual",
+    "harga_di_atas_hps",
+    "nego_di_atas_penawaran",
+    "mata_uang_berbeda",
+)
+FINDING_SEVERITIES = ("galat", "peringatan", "informasi")
+
+CONSISTENCY_FINDING = Table(
+    "consistency_finding",
+    [
+        Column("contract_id", "int", "ID Kontrak", null=False, fk="contract.id"),
+        Column(
+            "finding_key",
+            "text",
+            "Kunci Temuan",
+            null=False,
+            note="aturan + Id baris yang diperiksa, mis. 'volume_sph_kurang:sph_item=45'. "
+            "Tetap sama di setiap pemeriksaan ulang, jadi temuan yang sudah beres terhapus",
+        ),
+        Column("rule", "text", "Aturan", null=False, enum=FINDING_RULES),
+        Column("severity", "text", "Tingkat", null=False, enum=FINDING_SEVERITIES),
+        Column(
+            "subject_text",
+            "text",
+            "Yang Diperiksa",
+            note="baris yang ditemukan bermasalah, mis. 'Rincian SPH No 2 · Switch 24 port'",
+        ),
+        Column("message", "text", "Temuan", null=False),
+        Column("expected_text", "text", "Acuan", note="nilai di sisi kontrak / BoQ / SPH acuan"),
+        Column("actual_text", "text", "Nilai Diperiksa", note="nilai di dokumen yang diperiksa"),
+        Column("rule_version", "text", "Versi Aturan"),
+        *_AUDIT,
+    ],
+    domain="verifikasi",
+    owner="ai",
+    label="Temuan Konsistensi",
+    display="message",
+    unique_together=(("contract_id", "finding_key"),),
+    note="Hasil cek konsistensi satu kontrak pelanggan terhadap BoQ Permintaan, SPH vendor, dan "
+    "BA Nego yang sudah DITAUTKAN (tautan PM, bukan saran mesin). Ditulis mesin setiap kali "
+    "pemeriksaan dipicu; temuan yang tidak muncul lagi dihapus. Temuan bukan keputusan: PM "
+    "yang menilai apakah selisihnya wajar.",
+)
+
 # 4. BAST (DITUNDA)
 _DITUNDA_BAST = (
     "DITUNDA: dirancang bersama RPA (nomor & render) dan Network Engineer "
@@ -1491,6 +1543,7 @@ ALL_TABLES: list[Table] = [
     SPH,
     SPH_ITEM,
     NEGOTIATION,
+    CONSISTENCY_FINDING,
     BAST,
     BAST_PARTY,
     BAST_ITEM,

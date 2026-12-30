@@ -1,5 +1,5 @@
 -- Delivery Ops Layer: skema companion (tabel yang BERLAKU)
--- Dibangkitkan dari dol_schema/model.py (versi companion-2026.12.1).
+-- Dibangkitkan dari dol_schema/model.py (versi companion-2026.12.2).
 -- JANGAN diedit tangan: ubah model.py lalu bangkitkan ulang.
 
 -- Menjaga updated_at tetap benar tanpa bergantung pada aplikasi yang menulis.
@@ -616,6 +616,45 @@ COMMENT ON COLUMN negotiation.decided_at IS 'Waktu Diputuskan';
 COMMENT ON COLUMN negotiation.decision_note IS 'Catatan Keputusan';
 COMMENT ON COLUMN negotiation.created_at IS 'Dibuat -- UTC';
 COMMENT ON COLUMN negotiation.updated_at IS 'Diperbarui -- UTC, diperbarui trigger';
+
+-- Temuan Konsistensi
+-- Hasil cek konsistensi satu kontrak pelanggan terhadap BoQ Permintaan, SPH vendor, dan BA Nego yang sudah DITAUTKAN (tautan PM, bukan saran mesin).
+-- Ditulis mesin setiap kali pemeriksaan dipicu; temuan yang tidak muncul lagi dihapus.
+-- Temuan bukan keputusan: PM yang menilai apakah selisihnya wajar.
+-- Ditulis oleh: mesin (pipeline) · pemilik: AI Engineer
+CREATE TABLE IF NOT EXISTS consistency_finding (
+    id                         bigserial PRIMARY KEY,
+    contract_id                integer NOT NULL REFERENCES contract(id) ON DELETE CASCADE,
+    finding_key                text NOT NULL,
+    rule                       text NOT NULL,
+    severity                   text NOT NULL,
+    subject_text               text,
+    message                    text NOT NULL,
+    expected_text              text,
+    actual_text                text,
+    rule_version               text,
+    created_at                 timestamptz NOT NULL DEFAULT now(),
+    updated_at                 timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (contract_id, finding_key),
+    CONSTRAINT consistency_finding_rule_valid CHECK (rule IN ('item_kontrak_belum_diadakan', 'volume_alokasi_kurang', 'volume_alokasi_lebih', 'boq_belum_ada_penawaran', 'volume_sph_kurang', 'harga_beli_di_atas_harga_jual', 'harga_di_atas_hps', 'nego_di_atas_penawaran', 'mata_uang_berbeda')),
+    CONSTRAINT consistency_finding_severity_valid CHECK (severity IN ('galat', 'peringatan', 'informasi'))
+);
+CREATE INDEX IF NOT EXISTS idx_consistency_finding_contract_id ON consistency_finding(contract_id);
+DROP TRIGGER IF EXISTS trg_consistency_finding_updated_at ON consistency_finding;
+CREATE TRIGGER trg_consistency_finding_updated_at BEFORE UPDATE ON consistency_finding
+    FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+COMMENT ON TABLE consistency_finding IS 'Temuan Konsistensi -- Hasil cek konsistensi satu kontrak pelanggan terhadap BoQ Permintaan, SPH vendor, dan BA Nego yang sudah DITAUTKAN (tautan PM, bukan saran mesin). Ditulis mesin setiap kali pemeriksaan dipicu; temuan yang tidak muncul lagi dihapus. Temuan bukan keputusan: PM yang menilai apakah selisihnya wajar.';
+COMMENT ON COLUMN consistency_finding.contract_id IS 'ID Kontrak';
+COMMENT ON COLUMN consistency_finding.finding_key IS 'Kunci Temuan -- aturan + Id baris yang diperiksa, mis. ''volume_sph_kurang:sph_item=45''. Tetap sama di setiap pemeriksaan ulang, jadi temuan yang sudah beres terhapus';
+COMMENT ON COLUMN consistency_finding.rule IS 'Aturan';
+COMMENT ON COLUMN consistency_finding.severity IS 'Tingkat';
+COMMENT ON COLUMN consistency_finding.subject_text IS 'Yang Diperiksa -- baris yang ditemukan bermasalah, mis. ''Rincian SPH No 2 · Switch 24 port''';
+COMMENT ON COLUMN consistency_finding.message IS 'Temuan';
+COMMENT ON COLUMN consistency_finding.expected_text IS 'Acuan -- nilai di sisi kontrak / BoQ / SPH acuan';
+COMMENT ON COLUMN consistency_finding.actual_text IS 'Nilai Diperiksa -- nilai di dokumen yang diperiksa';
+COMMENT ON COLUMN consistency_finding.rule_version IS 'Versi Aturan';
+COMMENT ON COLUMN consistency_finding.created_at IS 'Dibuat -- UTC';
+COMMENT ON COLUMN consistency_finding.updated_at IS 'Diperbarui -- UTC, diperbarui trigger';
 
 -- Kunjungan Lapangan
 -- Satu kiriman ODK = satu lokasi per kunjungan.

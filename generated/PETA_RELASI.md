@@ -1,10 +1,10 @@
 # Peta relasi tabel (ERD)
 
-Dibangkitkan dari `dol_schema/model.py` (versi `companion-2026.12.1`). JANGAN diedit tangan: ubah model lalu jalankan `python -m dol_schema --emit`.
+Dibangkitkan dari `dol_schema/model.py` (versi `companion-2026.12.2`). JANGAN diedit tangan: ubah model lalu jalankan `python -m dol_schema --emit`.
 
 Hanya kolom kunci yang digambar (PK, FK, UK = unik). Arti setiap kolom ada di [KAMUS_DATA.md](KAMUS_DATA.md); bentuk lengkap di `schema.dbml`. Kolom `*_ref` MyBhakti sengaja bukan foreign key, jadi tidak tampil sebagai garis.
 
-## Tabel berlaku (20)
+## Tabel berlaku (21)
 
 ```mermaid
 erDiagram
@@ -26,6 +26,7 @@ erDiagram
     sph_item }o--o| procurement_item : "procurement_item_id"
     negotiation }o--|| sph : "sph_id"
     negotiation }o--o| document : "document_id"
+    consistency_finding }o--|| contract : "contract_id"
     site_visit }o--o| contract : "contract_id"
     evidence_unit }o--|| site_visit : "site_visit_id"
     evidence_unit }o--o| procurement_item : "procurement_item_id"
@@ -101,6 +102,10 @@ erDiagram
         int document_id FK "ID Dokumen"
         text ba_nego_number UK "Nomor BA Nego"
     }
+    consistency_finding {
+        int id PK
+        int contract_id FK "ID Kontrak"
+    }
     site_visit {
         int id PK
         text odk_instance_id UK "ID Kiriman ODK"
@@ -154,6 +159,7 @@ erDiagram
 | `sph` | SPH Vendor | AI Engineer | mesin |
 | `sph_item` | Rincian SPH | AI Engineer | mesin |
 | `negotiation` | Negosiasi | RPA Engineer | mesin |
+| `consistency_finding` | Temuan Konsistensi | AI Engineer | mesin |
 | `site_visit` | Kunjungan Lapangan | Network Engineer | mesin |
 | `evidence_unit` | Unit Evidence | Network Engineer | mesin |
 | `evidence_file` | Berkas Evidence | Network Engineer | mesin |

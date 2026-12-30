@@ -38,6 +38,26 @@ Langkah setiap perubahan skema:
 
 (kosong)
 
+## [companion-2026.12.2] - 2026-12-30
+
+### Ditambah: dampak **aman**
+- Tabel baru `consistency_finding` (`Temuan Konsistensi`), milik AI Engineer, ditulis mesin.
+  Isinya hasil cek konsistensi satu kontrak pelanggan terhadap BoQ Permintaan, SPH vendor, dan
+  BA Nego yang sudah ditautkan (Bulan 5, briefing hlm. 11 & 14). Kunci anti-dobel:
+  `(contract_id, finding_key)`. Temuan yang tidak muncul lagi pada pemeriksaan ulang dihapus.
+- Pilihan `rule` (`Aturan`): `item_kontrak_belum_diadakan`, `volume_alokasi_kurang`,
+  `volume_alokasi_lebih`, `boq_belum_ada_penawaran`, `volume_sph_kurang`,
+  `harga_beli_di_atas_harga_jual`, `harga_di_atas_hps`, `nego_di_atas_penawaran`,
+  `mata_uang_berbeda`. Pilihan `severity` (`Tingkat`): `galat`, `peringatan`, `informasi`.
+- Pemeriksaan hanya memakai tautan resmi (`sph_item.procurement_item_id` milik PM,
+  `contract_procurement_allocation`, `sph.spph_id`, `procurement_request.contract_id`), bukan
+  kolom saran mesin.
+- **Untuk RPA (n8n):** tidak ada kolom yang perlu diisi. Endpoint dol-parser
+  `POST /api/v1/kontrak/{document_id}/cek-konsistensi` boleh dipanggil sesudah tautan
+  SPPH/BoQ/nego berubah. Base NocoDB cukup ditambah tabelnya (`--create-base` pada base yang
+  ada menambah tabel yang belum ada).
+- **Untuk Network:** tidak ada dampak.
+
 ## [companion-2026.12.1] - 2026-12-14
 
 ### Ditambah: dampak **aman**
